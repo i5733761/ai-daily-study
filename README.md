@@ -34,6 +34,9 @@ python3 day02/experiment.py
 
 # Day 03 실습: 학습률 스케줄러 비교 + Adam+L2 vs AdamW
 python3 day03/experiment.py
+
+# Day 04 실습: BatchNorm vs LayerNorm + Inverted Dropout
+python3 day04/experiment.py
 ```
 
 특정 Day만 실행하려면 해당 폴더를 지정합니다.
@@ -43,9 +46,11 @@ python3 -m pytest day02 -q
 python3 -m unittest discover -s day02 -t . -v
 python3 -m pytest day03 -q
 python3 -m unittest discover -s day03 -t . -v
+python3 -m pytest day04 -q
+python3 -m unittest discover -s day04 -t . -v
 ```
 
-Day 02·Day 03 그림을 다시 그리려면(선택):
+Day 02·Day 03·Day 04 그림을 다시 그리려면(선택):
 
 ```bash
 python3 -m pip install matplotlib
@@ -53,6 +58,8 @@ python3 day02/experiment.py      # results/day02_results.json 갱신
 python3 day02/plot_results.py    # day02/figures/*.png 다시 생성
 python3 day03/experiment.py      # results/day03_results.json 갱신
 python3 day03/plot_results.py    # day03/figures/*.png 다시 생성
+python3 day04/experiment.py      # results/day04_results.json 갱신 (약 25초)
+python3 day04/plot_results.py    # day04/figures/*.png 다시 생성
 ```
 
 ## 일별 학습 로그
@@ -62,8 +69,9 @@ python3 day03/plot_results.py    # day03/figures/*.png 다시 생성
 | 01 | 2026-12-13 | 경사하강법으로 구현하는 선형 회귀 — 학습률에 따른 수렴·발산 비교 | [`day01_gradient_descent/`](day01_gradient_descent/) · [NOTES](day01_gradient_descent/NOTES.md) | 18 passed |
 | 02 | 2026-12-16 | Momentum·RMSProp·Adam 직접 구현 — 비등방성 곡면에서 진동 없이 수렴하기 | [`day02/`](day02/) · [NOTES](day02/NOTES.md) | 36 passed |
 | 03 | 2026-12-16 | 학습률 스케줄러(Step·Cosine·WarmupCosine)와 가중치 감쇠(Adam vs AdamW) | [`day03/`](day03/) · [NOTES](day03/NOTES.md) | 60 passed |
+| 04 | 2026-12-17 | 정규화(BatchNorm vs LayerNorm)와 드롭아웃(Inverted Dropout) | [`day04/`](day04/) · [NOTES](day04/NOTES.md) | 96 passed |
 
-전체 114개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
+전체 210개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
 
 ## 실험 결과 요약 (Day 02)
 
@@ -114,6 +122,58 @@ Adam+L2는 L2 정규화 최적점 `k*c/(k+wd)`에 정확히 수렴해 곡률에 
 
 ![Adam+L2 vs AdamW](day03/figures/day03_adam_vs_adamw.png)
 
+## 실험 결과 요약 (Day 04)
+
+모델은 `6 → 8(tanh) → 1` MLP이고, 정규화 층은 첫 선형층 뒤·tanh 앞에 넣었습니다.
+학습 256개 / 평가 256개, 목표값 잡음 `σ=0.5`(잡음 바닥 `0.25`), 400스텝,
+미니배치 SGD `lr=0.05`, 배치 32, 시드 3개 평균입니다.
+
+### 1) 정규화 × 피처 스케일
+
+목표값은 배율을 곱하기 전의 표준화된 값으로 계산했으므로, 큰 배율이 걸린 특징에는 아주
+작은 가중치를 주어야 같은 함수를 맞힙니다. `mode gap`은 같은 데이터에서 학습 모드 예측과
+추론 모드 예측의 평균 차이입니다.
+
+| 설정 | NoNorm | BatchNorm | LayerNorm |
+| --- | --- | --- | --- |
+| 균일 (모두 ×1) | **0.284** | 0.295 | 0.355 |
+| 피처별 불균형 (앞 3개 ×10) | 0.612 | **0.360** | 0.585 |
+| 샘플별 차이 (×0.1~×10) | 0.772 | 0.978 | **0.533** |
+
+(숫자는 추론 모드 손실, 낮을수록 좋음)
+
+피처마다 배율이 다르면 특징별로 정규화하는 BatchNorm이, 샘플마다 크기가 다르면 샘플 안에서
+정규화하는 LayerNorm이 이깁니다. 샘플별 차이 설정에서 BatchNorm은 학습/추론 격차가
+`0.1404`로 커져 NoNorm보다도 나빠졌습니다.
+
+### 2) 배치 크기 (BatchNorm vs LayerNorm)
+
+| 배치 B | 1 | 4 | 8 | 16 | 32 | 64 |
+| --- | --- | --- | --- | --- | --- | --- |
+| BatchNorm | 2.520 | 0.466 | 0.337 | 0.310 | 0.312 | **0.291** |
+| LayerNorm | 0.796 | 0.513 | 0.473 | 0.428 | 0.430 | **0.409** |
+| BatchNorm mode gap | 0.0012 | 0.2466 | 0.0862 | 0.0532 | 0.0482 | 0.0503 |
+
+배치 1에서 BatchNorm은 배치 분산이 0이라 정규화가 정보를 전부 지워 아무것도 배우지
+못했습니다(2.520 ≈ 기준선 2.358). LayerNorm은 배치를 보지 않으므로 격차가 항상 0입니다.
+
+### 3) Inverted Dropout
+
+학습셋 64개 / 평가 512개, 잡음 `σ=0.8`, 800스텝, 배치 16, 시드 3개 평균.
+
+| p | 0.0 | 0.1 | 0.3 | 0.5 | 0.7 |
+| --- | --- | --- | --- | --- | --- |
+| 학습 손실 | 0.148 | 0.402 | 0.670 | 0.826 | 0.930 |
+| 평가 손실 | 2.330 | 1.783 | 1.676 | 1.644 | **1.634** |
+| 과적합 격차 | 2.182 | 1.381 | 1.006 | 0.818 | **0.704** |
+
+기댓값은 두 방식 모두 보존됩니다(40,000회 통과에서 Inverted 평균/입력 `1.0008`, Classic `0.9001`).
+차이는 **추론 경로에 스케일 곱셈이 남느냐**입니다. Inverted는 추론이 항등이라 표준이 되었습니다.
+
+![BatchNorm vs LayerNorm](day04/figures/day04_norm_batchnorm_vs_layernorm.png)
+
+![Inverted Dropout](day04/figures/day04_inverted_dropout.png)
+
 ## 폴더 구조
 
 ```
@@ -134,18 +194,33 @@ Adam+L2는 L2 정규화 최적점 `k*c/(k+wd)`에 정확히 수렴해 곡률에 
 │   └── figures/
 │       ├── day02_trajectory.png
 │       └── day02_loss_curves.png
-└── day03/
-    ├── schedulers.py             # ConstantLR·StepLR·CosineAnnealingLR·WarmupCosineLR
-    ├── optimizers.py             # SGD(스케줄 연동)·Adam+L2·AdamW + 학습 루프
-    ├── experiment.py             # 스케줄 비교·가중치 감쇠 비교, 결과 JSON 저장
+├── day03/
+│   ├── schedulers.py             # ConstantLR·StepLR·CosineAnnealingLR·WarmupCosineLR
+│   ├── optimizers.py             # SGD(스케줄 연동)·Adam+L2·AdamW + 학습 루프
+│   ├── experiment.py             # 스케줄 비교·가중치 감쇠 비교, 결과 JSON 저장
+│   ├── plot_results.py           # 그림 생성(matplotlib, 선택)
+│   ├── test_schedulers.py        # 스케줄러 단위 테스트
+│   ├── test_optimizers.py        # 옵티마이저·실험 단위 테스트 (합계 60개)
+│   ├── NOTES.md                  # 수식 정리와 실험 해석
+│   ├── results/day03_results.json
+│   └── figures/
+│       ├── day03_lr_schedules.png
+│       └── day03_adam_vs_adamw.png
+└── day04/
+    ├── normalization.py          # BatchNorm1d·LayerNorm(+running 통계, 학습/추론 모드)
+    ├── dropout.py                # Inverted / Classic Dropout
+    ├── mlp.py                    # Linear·Tanh·MLP + 미니배치 SGD 학습 루프
+    ├── experiment.py             # 정규화×스케일·배치 크기·드롭아웃 실험, 결과 JSON 저장
     ├── plot_results.py           # 그림 생성(matplotlib, 선택)
-    ├── test_schedulers.py        # 스케줄러 단위 테스트
-    ├── test_optimizers.py        # 옵티마이저·실험 단위 테스트 (합계 60개)
+    ├── test_normalization.py     # 정규화 단위 테스트
+    ├── test_dropout.py           # 드롭아웃 단위 테스트
+    ├── test_mlp.py               # Linear/Tanh/MLP·학습 루프 테스트 (day04 합계 96개)
+    ├── test_experiment.py        # 데이터 생성·집계·저장 도우미 테스트
     ├── NOTES.md                  # 수식 정리와 실험 해석
-    ├── results/day03_results.json
+    ├── results/day04_results.json
     └── figures/
-        ├── day03_lr_schedules.png
-        └── day03_adam_vs_adamw.png
+        ├── day04_norm_batchnorm_vs_layernorm.png
+        └── day04_inverted_dropout.png
 ```
 
 각 Day 폴더는 같은 구성(구현 `.py`, 테스트, `NOTES.md`)을 따릅니다.
