@@ -37,6 +37,9 @@ python3 day03/experiment.py
 
 # Day 04 실습: BatchNorm vs LayerNorm + Inverted Dropout
 python3 day04/experiment.py
+
+# Day 05 실습: Scaled Dot-Product Attention + Multi-Head Attention
+python3 day05/experiment.py
 ```
 
 특정 Day만 실행하려면 해당 폴더를 지정합니다.
@@ -48,9 +51,11 @@ python3 -m pytest day03 -q
 python3 -m unittest discover -s day03 -t . -v
 python3 -m pytest day04 -q
 python3 -m unittest discover -s day04 -t . -v
+python3 -m pytest day05 -q
+python3 -m unittest discover -s day05 -t . -v
 ```
 
-Day 02·Day 03·Day 04 그림을 다시 그리려면(선택):
+Day 02~Day 05 그림을 다시 그리려면(선택):
 
 ```bash
 python3 -m pip install matplotlib
@@ -60,6 +65,8 @@ python3 day03/experiment.py      # results/day03_results.json 갱신
 python3 day03/plot_results.py    # day03/figures/*.png 다시 생성
 python3 day04/experiment.py      # results/day04_results.json 갱신 (약 25초)
 python3 day04/plot_results.py    # day04/figures/*.png 다시 생성
+python3 day05/experiment.py      # results/day05_results.json 갱신 (약 32초)
+python3 day05/plot_results.py    # day05/figures/*.png 다시 생성
 ```
 
 ## 일별 학습 로그
@@ -70,8 +77,9 @@ python3 day04/plot_results.py    # day04/figures/*.png 다시 생성
 | 02 | 2026-12-16 | Momentum·RMSProp·Adam 직접 구현 — 비등방성 곡면에서 진동 없이 수렴하기 | [`day02/`](day02/) · [NOTES](day02/NOTES.md) | 36 passed |
 | 03 | 2026-12-16 | 학습률 스케줄러(Step·Cosine·WarmupCosine)와 가중치 감쇠(Adam vs AdamW) | [`day03/`](day03/) · [NOTES](day03/NOTES.md) | 60 passed |
 | 04 | 2026-12-17 | 정규화(BatchNorm vs LayerNorm)와 드롭아웃(Inverted Dropout) | [`day04/`](day04/) · [NOTES](day04/NOTES.md) | 96 passed |
+| 05 | 2026-12-18 | Scaled Dot-Product Attention과 Multi-Head Attention — 스케일·head·마스크 | [`day05/`](day05/) · [NOTES](day05/NOTES.md) | 98 passed |
 
-전체 210개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
+전체 308개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
 
 ## 실험 결과 요약 (Day 02)
 
@@ -174,6 +182,63 @@ Adam+L2는 L2 정규화 최적점 `k*c/(k+wd)`에 정확히 수렴해 곡률에 
 
 ![Inverted Dropout](day04/figures/day04_inverted_dropout.png)
 
+## 실험 결과 요약 (Day 05)
+
+### 1) 스케일 `1/sqrt(d_k)` — scaled vs unscaled
+
+`Q, K ~ N(0,1)` 독립, 토큰 8개, `d_v=8`, 시드 8개 평균입니다. `logit 분산`은 한 질의 행의
+8개 scaled logits 표본분산(n-1)이고 이론값은 `d_k * scale²`입니다. `softmax J`는 softmax
+야코비안의 프로베니우스 노름, `dS RMS`는 backward로 얻는 `dL/dS`의 제곱평균제곱근입니다.
+
+| d_k | 방식 | logit 분산 (이론) | 최대 가중치 | 정규화 엔트로피 | 유효 키 수 | softmax J | dS RMS |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 4 | scaled (1/√d_k) | 0.955 (1.0) | 0.375 | 0.822 | 5.714 | 0.355 | 0.298 |
+| 4 | unscaled (=1.0) | 3.822 (4.0) | 0.580 | 0.568 | 3.668 | 0.314 | 0.256 |
+| 8 | scaled | 1.055 (1.0) | 0.358 | 0.828 | 5.713 | 0.369 | 0.336 |
+| 8 | unscaled | 8.443 (8.0) | 0.666 | 0.437 | 2.695 | 0.314 | 0.269 |
+| 16 | scaled | 0.954 (1.0) | 0.343 | 0.840 | 5.845 | 0.366 | 0.346 |
+| 16 | unscaled | 15.270 (16.0) | 0.723 | 0.346 | 2.231 | 0.282 | 0.284 |
+| 32 | scaled | 0.942 (1.0) | 0.380 | 0.820 | 5.645 | 0.357 | 0.347 |
+| 32 | unscaled | 30.138 (32.0) | 0.843 | 0.197 | 1.669 | 0.163 | 0.155 |
+| 64 | scaled | 1.054 (1.0) | 0.342 | 0.838 | 5.781 | 0.371 | 0.342 |
+| 64 | unscaled | 67.486 (64.0) | 0.877 | 0.159 | 1.479 | 0.152 | 0.134 |
+| 128 | scaled | 1.073 (1.0) | 0.376 | 0.811 | 5.537 | 0.365 | 0.339 |
+| 128 | unscaled | 137.284 (128.0) | 0.906 | 0.111 | 1.318 | 0.123 | 0.094 |
+
+scaled는 d_k=128에서도 엔트로피 0.81·최대 가중치 0.376으로 일정하지만, unscaled는 최대 가중치
+0.906·유효 키 수 1.32개로 한 키에 쏠리고 softmax 야코비안과 `dL/dS`가 함께 사라집니다
+(0.365 → 0.123, 0.339 → 0.094).
+
+### 2) Multi-Head — 이전·다음 토큰 동시 조회
+
+토큰 4개(내용 4차원 + 위치 one-hot 4차원, `d_model=8`), 목표는 각 위치 i에서
+`[내용(i-1), 내용(i+1)]`. 400스텝, 배치 16, Adam `lr=0.02`, 평가 64시퀀스, 기준선(0 예측)
+MSE 1.010.
+
+| head 수 | d_k | 파라미터 | 최종 평가 MSE (3시드 평균) |
+| --- | --- | --- | --- |
+| 1 | 8 | 288 | 0.40736 ± 0.00483 |
+| **2** | **4** | **288** | **0.00018 ± 0.00001** |
+| 4 | 2 | 288 | 0.00046 ± 0.00017 |
+
+h=2의 head 0은 이전 토큰에 0.71, head 1은 다음 토큰에 0.94를 주었고(seed 0, argmax 일치율
+각 100%), 출력 투영이 두 head를 분리해 냈습니다. 파라미터 수와 점수 곱셈 수는 세 경우 모두
+같습니다(288개, 288회). 단일 head는 0.41에서 멈추는데, 이 값이 0.5보다 낮은 것은 위치
+one-hot이 값 채널에도 들어가 내용 의존 가중치가 출력으로 새기 때문입니다(`W_v`의 위치 행을
+지우면 0.5490으로 올라감).
+
+### 3) causal 마스크와 순서
+
+- causal 가중치 위쪽 삼각형 최대 절댓값 0, 행 합 오차 1.11e-16.
+- 미래 토큰 섭동 시 과거 출력 누수: 마스크 없음 0.5275 → causal **0.000000**.
+- 역전파 기울기의 미래 누수: 0.5796 → **0.000000**.
+- 마스크 없는 어텐션은 토큰을 뒤섞으면 출력·가중치가 오차 0으로 같이 뒤섞입니다(순서 등변성).
+  위치 인코딩을 더하면 뒤섞기 출력 오차가 0.8937로 커집니다.
+
+![스케일 1/sqrt(d_k)](day05/figures/day05_scaled_dot_product.png)
+
+![Multi-Head Attention](day05/figures/day05_multihead_attention.png)
+
 ## 폴더 구조
 
 ```
@@ -206,21 +271,33 @@ Adam+L2는 L2 정규화 최적점 `k*c/(k+wd)`에 정확히 수렴해 곡률에 
 │   └── figures/
 │       ├── day03_lr_schedules.png
 │       └── day03_adam_vs_adamw.png
-└── day04/
-    ├── normalization.py          # BatchNorm1d·LayerNorm(+running 통계, 학습/추론 모드)
-    ├── dropout.py                # Inverted / Classic Dropout
-    ├── mlp.py                    # Linear·Tanh·MLP + 미니배치 SGD 학습 루프
-    ├── experiment.py             # 정규화×스케일·배치 크기·드롭아웃 실험, 결과 JSON 저장
+├── day04/
+│   ├── normalization.py          # BatchNorm1d·LayerNorm(+running 통계, 학습/추론 모드)
+│   ├── dropout.py                # Inverted / Classic Dropout
+│   ├── mlp.py                    # Linear·Tanh·MLP + 미니배치 SGD 학습 루프
+│   ├── experiment.py             # 정규화×스케일·배치 크기·드롭아웃 실험, 결과 JSON 저장
+│   ├── plot_results.py           # 그림 생성(matplotlib, 선택)
+│   ├── test_normalization.py     # 정규화 단위 테스트
+│   ├── test_dropout.py           # 드롭아웃 단위 테스트
+│   ├── test_mlp.py               # Linear/Tanh/MLP·학습 루프 테스트 (day04 합계 96개)
+│   ├── test_experiment.py        # 데이터 생성·집계·저장 도우미 테스트
+│   ├── NOTES.md                  # 수식 정리와 실험 해석
+│   ├── results/day04_results.json
+│   └── figures/
+│       ├── day04_norm_batchnorm_vs_layernorm.png
+│       └── day04_inverted_dropout.png
+└── day05/
+    ├── attention.py              # softmax·ScaledDotProductAttention·MultiHeadAttention·위치 인코딩
+    ├── experiment.py             # 스케일·이중 조회·마스크 실험, 결과 JSON 저장
     ├── plot_results.py           # 그림 생성(matplotlib, 선택)
-    ├── test_normalization.py     # 정규화 단위 테스트
-    ├── test_dropout.py           # 드롭아웃 단위 테스트
-    ├── test_mlp.py               # Linear/Tanh/MLP·학습 루프 테스트 (day04 합계 96개)
-    ├── test_experiment.py        # 데이터 생성·집계·저장 도우미 테스트
+    ├── test_attention.py         # 어텐션 단위 테스트
+    ├── test_multihead.py         # Multi-Head·마스크·순서 등변성 테스트
+    ├── test_experiment.py        # 실험·데이터·Adam·저장 도우미 테스트 (day05 합계 98개)
     ├── NOTES.md                  # 수식 정리와 실험 해석
-    ├── results/day04_results.json
+    ├── results/day05_results.json
     └── figures/
-        ├── day04_norm_batchnorm_vs_layernorm.png
-        └── day04_inverted_dropout.png
+        ├── day05_scaled_dot_product.png
+        └── day05_multihead_attention.png
 ```
 
 각 Day 폴더는 같은 구성(구현 `.py`, 테스트, `NOTES.md`)을 따릅니다.

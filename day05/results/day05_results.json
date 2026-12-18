@@ -1,0 +1,844 @@
+{
+  "scaling_experiment": {
+    "description": "scaled vs unscaled dot-product attention across d_k values",
+    "problem": {
+      "n_tokens": 8,
+      "d_v": 8,
+      "d_k_values": [
+        4,
+        8,
+        16,
+        32,
+        64,
+        128
+      ],
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "qk_distribution": "N(0, 1) independent entries",
+      "logit_variance_note": "행 안 n개 logits의 표본분산(n-1). 이론값 = d_k * scale^2"
+    },
+    "rows": [
+      {
+        "d_k": 4,
+        "scaled": true,
+        "label": "scaled (1/√d_k)",
+        "scale_value": 0.5,
+        "logit_var_mean": 0.955445,
+        "logit_var_theory": 1.0,
+        "max_weight_mean": 0.374514,
+        "entropy_normalized": 0.821671,
+        "effective_keys_mean": 5.71439,
+        "softmax_jacobian_norm": 0.355221,
+        "dS_rms_mean": 0.297883,
+        "grad_relative_mean": 0.400394
+      },
+      {
+        "d_k": 4,
+        "scaled": false,
+        "label": "unscaled (=1.0)",
+        "scale_value": 1.0,
+        "logit_var_mean": 3.821782,
+        "logit_var_theory": 4.0,
+        "max_weight_mean": 0.579579,
+        "entropy_normalized": 0.567874,
+        "effective_keys_mean": 3.667736,
+        "softmax_jacobian_norm": 0.3144,
+        "dS_rms_mean": 0.255619,
+        "grad_relative_mean": 0.662487
+      },
+      {
+        "d_k": 8,
+        "scaled": true,
+        "label": "scaled (1/√d_k)",
+        "scale_value": 0.353553,
+        "logit_var_mean": 1.055418,
+        "logit_var_theory": 1.0,
+        "max_weight_mean": 0.358315,
+        "entropy_normalized": 0.827905,
+        "effective_keys_mean": 5.712536,
+        "softmax_jacobian_norm": 0.369344,
+        "dS_rms_mean": 0.335804,
+        "grad_relative_mean": 0.3947
+      },
+      {
+        "d_k": 8,
+        "scaled": false,
+        "label": "unscaled (=1.0)",
+        "scale_value": 1.0,
+        "logit_var_mean": 8.443341,
+        "logit_var_theory": 8.0,
+        "max_weight_mean": 0.666195,
+        "entropy_normalized": 0.436724,
+        "effective_keys_mean": 2.695069,
+        "softmax_jacobian_norm": 0.313729,
+        "dS_rms_mean": 0.269345,
+        "grad_relative_mean": 0.948022
+      },
+      {
+        "d_k": 16,
+        "scaled": true,
+        "label": "scaled (1/√d_k)",
+        "scale_value": 0.25,
+        "logit_var_mean": 0.954383,
+        "logit_var_theory": 1.0,
+        "max_weight_mean": 0.342744,
+        "entropy_normalized": 0.839784,
+        "effective_keys_mean": 5.845059,
+        "softmax_jacobian_norm": 0.365562,
+        "dS_rms_mean": 0.345655,
+        "grad_relative_mean": 0.2579
+      },
+      {
+        "d_k": 16,
+        "scaled": false,
+        "label": "unscaled (=1.0)",
+        "scale_value": 1.0,
+        "logit_var_mean": 15.270128,
+        "logit_var_theory": 16.0,
+        "max_weight_mean": 0.723063,
+        "entropy_normalized": 0.346201,
+        "effective_keys_mean": 2.231065,
+        "softmax_jacobian_norm": 0.281944,
+        "dS_rms_mean": 0.284429,
+        "grad_relative_mean": 1.032535
+      },
+      {
+        "d_k": 32,
+        "scaled": true,
+        "label": "scaled (1/√d_k)",
+        "scale_value": 0.176777,
+        "logit_var_mean": 0.941812,
+        "logit_var_theory": 1.0,
+        "max_weight_mean": 0.379734,
+        "entropy_normalized": 0.819636,
+        "effective_keys_mean": 5.64497,
+        "softmax_jacobian_norm": 0.35747,
+        "dS_rms_mean": 0.34668,
+        "grad_relative_mean": 0.193473
+      },
+      {
+        "d_k": 32,
+        "scaled": false,
+        "label": "unscaled (=1.0)",
+        "scale_value": 1.0,
+        "logit_var_mean": 30.137994,
+        "logit_var_theory": 32.0,
+        "max_weight_mean": 0.842995,
+        "entropy_normalized": 0.196643,
+        "effective_keys_mean": 1.668768,
+        "softmax_jacobian_norm": 0.162808,
+        "dS_rms_mean": 0.155452,
+        "grad_relative_mean": 0.76531
+      },
+      {
+        "d_k": 64,
+        "scaled": true,
+        "label": "scaled (1/√d_k)",
+        "scale_value": 0.125,
+        "logit_var_mean": 1.054471,
+        "logit_var_theory": 1.0,
+        "max_weight_mean": 0.341921,
+        "entropy_normalized": 0.838214,
+        "effective_keys_mean": 5.780836,
+        "softmax_jacobian_norm": 0.370972,
+        "dS_rms_mean": 0.342001,
+        "grad_relative_mean": 0.131137
+      },
+      {
+        "d_k": 64,
+        "scaled": false,
+        "label": "unscaled (=1.0)",
+        "scale_value": 1.0,
+        "logit_var_mean": 67.486154,
+        "logit_var_theory": 64.0,
+        "max_weight_mean": 0.877452,
+        "entropy_normalized": 0.159043,
+        "effective_keys_mean": 1.478672,
+        "softmax_jacobian_norm": 0.152102,
+        "dS_rms_mean": 0.133984,
+        "grad_relative_mean": 0.581151
+      },
+      {
+        "d_k": 128,
+        "scaled": true,
+        "label": "scaled (1/√d_k)",
+        "scale_value": 0.088388,
+        "logit_var_mean": 1.072528,
+        "logit_var_theory": 1.0,
+        "max_weight_mean": 0.375865,
+        "entropy_normalized": 0.811305,
+        "effective_keys_mean": 5.537396,
+        "softmax_jacobian_norm": 0.364927,
+        "dS_rms_mean": 0.33884,
+        "grad_relative_mean": 0.095164
+      },
+      {
+        "d_k": 128,
+        "scaled": false,
+        "label": "unscaled (=1.0)",
+        "scale_value": 1.0,
+        "logit_var_mean": 137.283547,
+        "logit_var_theory": 128.0,
+        "max_weight_mean": 0.90585,
+        "entropy_normalized": 0.110803,
+        "effective_keys_mean": 1.318008,
+        "softmax_jacobian_norm": 0.123028,
+        "dS_rms_mean": 0.094328,
+        "grad_relative_mean": 0.469345
+      }
+    ],
+    "example_rows": {
+      "4": {
+        "scaled": [
+          0.155183,
+          0.044021,
+          0.043485,
+          0.312561,
+          0.102431,
+          0.073297,
+          0.175406,
+          0.093615
+        ],
+        "unscaled": [
+          0.133047,
+          0.010707,
+          0.010447,
+          0.539746,
+          0.057967,
+          0.029682,
+          0.169985,
+          0.048418
+        ]
+      },
+      "8": {
+        "scaled": [
+          0.332401,
+          0.007109,
+          0.043087,
+          0.108723,
+          0.085429,
+          0.312586,
+          0.087969,
+          0.022695
+        ],
+        "unscaled": [
+          0.517827,
+          1e-05,
+          0.001601,
+          0.02195,
+          0.011098,
+          0.435195,
+          0.012057,
+          0.000261
+        ]
+      },
+      "16": {
+        "scaled": [
+          0.084501,
+          0.349642,
+          0.259972,
+          0.105372,
+          0.015854,
+          0.097103,
+          0.035103,
+          0.052452
+        ],
+        "unscaled": [
+          0.002577,
+          0.755364,
+          0.230872,
+          0.006231,
+          3e-06,
+          0.004494,
+          7.7e-05,
+          0.000383
+        ]
+      },
+      "32": {
+        "scaled": [
+          0.39661,
+          0.047074,
+          0.102959,
+          0.082704,
+          0.135051,
+          0.11795,
+          0.029629,
+          0.088023
+        ],
+        "unscaled": [
+          0.995879,
+          6e-06,
+          0.000484,
+          0.00014,
+          0.002247,
+          0.001045,
+          0.0,
+          0.000199
+        ]
+      },
+      "64": {
+        "scaled": [
+          0.069028,
+          0.068784,
+          0.005577,
+          0.022059,
+          0.185708,
+          0.583686,
+          0.02563,
+          0.039528
+        ],
+        "unscaled": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.000105,
+          0.999895,
+          0.0,
+          0.0
+        ]
+      },
+      "128": {
+        "scaled": [
+          0.260755,
+          0.092815,
+          0.12388,
+          0.054824,
+          0.194402,
+          0.147654,
+          0.042984,
+          0.082685
+        ],
+        "unscaled": [
+          0.963478,
+          8e-06,
+          0.000212,
+          0.0,
+          0.034752,
+          0.001547,
+          0.0,
+          2e-06
+        ]
+      }
+    }
+  },
+  "lookup_experiment": {
+    "description": "dual lookup task: attend to previous and next token at once",
+    "problem": {
+      "n_tokens": 4,
+      "content_dim": 4,
+      "d_model": 8,
+      "steps": 400,
+      "batch_size": 16,
+      "learning_rate": 0.02,
+      "eval_size": 64,
+      "baseline_mse": 1.009973,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "optimizer": "Adam(beta1=0.9, beta2=0.999, eps=1e-8)",
+      "target": "Y[i] = [content_{i-1}, content_{i+1}]"
+    },
+    "rows": [
+      {
+        "num_heads": 1,
+        "d_k": 8,
+        "num_parameters": 288,
+        "final_test_mse_mean": 0.407359,
+        "final_test_mse_std": 0.004829,
+        "per_seed_final": [
+          0.414082,
+          0.402953,
+          0.405044
+        ],
+        "record_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300,
+          350,
+          400
+        ],
+        "curve_test_mse_mean": [
+          1.19227,
+          0.552579,
+          0.499261,
+          0.427114,
+          0.422002,
+          0.416584,
+          0.410344,
+          0.406575,
+          0.407359
+        ],
+        "curve_test_mse_std": [
+          0.085761,
+          0.010498,
+          0.01662,
+          0.005364,
+          0.001738,
+          0.000315,
+          0.002595,
+          0.001835,
+          0.004829
+        ],
+        "head_summary_2heads": null,
+        "single_head_ablation": {
+          "original_mse": 0.414082,
+          "no_position_value_mse": 0.548982,
+          "weight_std_mean": 0.022586,
+          "seed": 0
+        }
+      },
+      {
+        "num_heads": 2,
+        "d_k": 4,
+        "num_parameters": 288,
+        "final_test_mse_mean": 0.000179,
+        "final_test_mse_std": 1.3e-05,
+        "per_seed_final": [
+          0.000172,
+          0.000198,
+          0.000169
+        ],
+        "record_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300,
+          350,
+          400
+        ],
+        "curve_test_mse_mean": [
+          1.201327,
+          0.579679,
+          0.054735,
+          0.001484,
+          0.00055,
+          0.000374,
+          0.000294,
+          0.000212,
+          0.000179
+        ],
+        "curve_test_mse_std": [
+          0.089412,
+          0.010909,
+          0.057709,
+          0.000564,
+          3.7e-05,
+          1.5e-05,
+          1.7e-05,
+          1.4e-05,
+          1.3e-05
+        ],
+        "head_summary_2heads": {
+          "mean_weights": [
+            [
+              [
+                0.009429,
+                0.27974,
+                0.005487,
+                0.705345
+              ],
+              [
+                0.706628,
+                0.005228,
+                0.279941,
+                0.008203
+              ],
+              [
+                0.003821,
+                0.706479,
+                0.009792,
+                0.279908
+              ],
+              [
+                0.278343,
+                0.010293,
+                0.706592,
+                0.004773
+              ]
+            ],
+            [
+              [
+                0.010806,
+                0.937525,
+                0.010301,
+                0.041367
+              ],
+              [
+                0.042644,
+                0.01045,
+                0.938973,
+                0.007932
+              ],
+              [
+                0.003608,
+                0.043143,
+                0.011914,
+                0.941335
+              ],
+              [
+                0.938512,
+                0.01175,
+                0.043287,
+                0.006451
+              ]
+            ]
+          ],
+          "prev_weight": [
+            0.706261,
+            0.04261
+          ],
+          "next_weight": [
+            0.279483,
+            0.939086
+          ],
+          "prev_match_rate": [
+            1.0,
+            0.0
+          ],
+          "next_match_rate": [
+            0.0,
+            1.0
+          ],
+          "rows": 256,
+          "seed": 0
+        },
+        "single_head_ablation": null
+      },
+      {
+        "num_heads": 4,
+        "d_k": 2,
+        "num_parameters": 288,
+        "final_test_mse_mean": 0.000456,
+        "final_test_mse_std": 0.000167,
+        "per_seed_final": [
+          0.000384,
+          0.000687,
+          0.000297
+        ],
+        "record_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300,
+          350,
+          400
+        ],
+        "curve_test_mse_mean": [
+          1.173067,
+          0.647165,
+          0.32468,
+          0.134529,
+          0.049246,
+          0.001934,
+          0.000859,
+          0.000615,
+          0.000456
+        ],
+        "curve_test_mse_std": [
+          0.08701,
+          0.00831,
+          0.077932,
+          0.008289,
+          0.052222,
+          0.001145,
+          0.000408,
+          0.00029,
+          0.000167
+        ],
+        "head_summary_2heads": null,
+        "single_head_ablation": null
+      }
+    ]
+  },
+  "mask_experiment": {
+    "description": "causal mask leakage, permutation equivariance, positional encoding, head cost",
+    "problem": {
+      "seq_len": 6,
+      "d_model": 8,
+      "num_heads": 2,
+      "seed": 7,
+      "num_sequences_for_avg_weights": 32
+    },
+    "causal": {
+      "upper_triangle_max_abs_weight": 0.0,
+      "row_sum_max_abs_error": 0.0,
+      "leakage_no_mask_mean": 0.527478,
+      "leakage_causal_max": 0.0,
+      "leakage_full_by_pos": [
+        0.313241,
+        0.322388,
+        0.823047,
+        0.576556,
+        0.602158
+      ],
+      "leakage_causal_by_pos": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "grad_leakage_no_mask": 0.579608,
+      "grad_leakage_causal": 0.0
+    },
+    "permutation": {
+      "permutation": [
+        5,
+        4,
+        0,
+        3,
+        2,
+        1
+      ],
+      "output_equivariance_error": 0.0,
+      "weight_equivariance_error": 0.0,
+      "with_pe_permutation_error": 0.893701,
+      "with_pe_effect_mean_abs": 0.413285
+    },
+    "head_cost": [
+      {
+        "num_heads": 1,
+        "d_k": 8,
+        "num_parameters": 288,
+        "score_multiplications": 288
+      },
+      {
+        "num_heads": 2,
+        "d_k": 4,
+        "num_parameters": 288,
+        "score_multiplications": 288
+      },
+      {
+        "num_heads": 4,
+        "d_k": 2,
+        "num_parameters": 288,
+        "score_multiplications": 288
+      }
+    ],
+    "average_weights_causal": [
+      [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.606221,
+          0.393779,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.416533,
+          0.311652,
+          0.271815,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.307045,
+          0.229408,
+          0.238223,
+          0.225325,
+          0.0,
+          0.0
+        ],
+        [
+          0.195532,
+          0.19728,
+          0.224224,
+          0.193382,
+          0.189581,
+          0.0
+        ],
+        [
+          0.183501,
+          0.170471,
+          0.205835,
+          0.156042,
+          0.151576,
+          0.132574
+        ]
+      ],
+      [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.473237,
+          0.526763,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.371732,
+          0.326263,
+          0.302005,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.247795,
+          0.278576,
+          0.248897,
+          0.224733,
+          0.0,
+          0.0
+        ],
+        [
+          0.215933,
+          0.196099,
+          0.232189,
+          0.179485,
+          0.176294,
+          0.0
+        ],
+        [
+          0.163873,
+          0.167664,
+          0.179662,
+          0.168001,
+          0.1789,
+          0.141899
+        ]
+      ]
+    ],
+    "average_weights_full": [
+      [
+        [
+          0.107871,
+          0.183645,
+          0.221712,
+          0.178153,
+          0.170001,
+          0.138617
+        ],
+        [
+          0.218164,
+          0.11454,
+          0.159403,
+          0.167447,
+          0.176644,
+          0.163802
+        ],
+        [
+          0.20704,
+          0.155245,
+          0.136533,
+          0.146663,
+          0.170337,
+          0.184182
+        ],
+        [
+          0.217675,
+          0.162514,
+          0.17331,
+          0.155661,
+          0.16371,
+          0.12713
+        ],
+        [
+          0.165829,
+          0.172257,
+          0.186626,
+          0.160375,
+          0.167524,
+          0.147391
+        ],
+        [
+          0.183501,
+          0.170471,
+          0.205835,
+          0.156042,
+          0.151576,
+          0.132574
+        ]
+      ],
+      [
+        [
+          0.170697,
+          0.168334,
+          0.152644,
+          0.15729,
+          0.198881,
+          0.152154
+        ],
+        [
+          0.160912,
+          0.208132,
+          0.198821,
+          0.137904,
+          0.14338,
+          0.150852
+        ],
+        [
+          0.18492,
+          0.155107,
+          0.15651,
+          0.157901,
+          0.18527,
+          0.160293
+        ],
+        [
+          0.165421,
+          0.191576,
+          0.169513,
+          0.151556,
+          0.157569,
+          0.164364
+        ],
+        [
+          0.17802,
+          0.168985,
+          0.201423,
+          0.152487,
+          0.146268,
+          0.152818
+        ],
+        [
+          0.163873,
+          0.167664,
+          0.179662,
+          0.168001,
+          0.1789,
+          0.141899
+        ]
+      ]
+    ]
+  }
+}
