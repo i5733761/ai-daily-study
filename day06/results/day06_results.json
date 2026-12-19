@@ -1,0 +1,1391 @@
+{
+  "residual_experiment": {
+    "description": "residual vs no residual: gradient reaching the input and residual-stream RMS across depth (Pre-LN, final_norm=False)",
+    "problem": {
+      "depths": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        32
+      ],
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "d_model": 8,
+      "num_heads": 2,
+      "d_ff": 16,
+      "n_tokens": 4,
+      "activation": "gelu",
+      "norm": "pre",
+      "causal": false,
+      "final_norm": false,
+      "probe": "X, dOut ~ N(0,1) (같은 시드·같은 입력을 residual 두 경우에 그대로 사용)",
+      "grad_ratio_note": "||dL/dX||_F / ||dL/dOut||_F. 1보다 작으면 기울기가 입력까지 오며 줄어든 것"
+    },
+    "rows": [
+      {
+        "depth": 1,
+        "residual": true,
+        "label": "residual",
+        "grad_ratio_mean": 1.55284,
+        "grad_ratio_median": 1.44527,
+        "grad_ratio_min": 1.03265,
+        "grad_ratio_max": 2.56482,
+        "grad_ratio_values": [
+          1.03265,
+          1.65093,
+          1.11282,
+          1.46935,
+          1.88982,
+          1.28116,
+          1.42118,
+          2.56482
+        ],
+        "output_rms_mean": 1.32084,
+        "output_rms_std": 0.123907
+      },
+      {
+        "depth": 1,
+        "residual": false,
+        "label": "no residual",
+        "grad_ratio_mean": 0.871725,
+        "grad_ratio_median": 0.787033,
+        "grad_ratio_min": 0.548411,
+        "grad_ratio_max": 1.37653,
+        "grad_ratio_values": [
+          0.548411,
+          0.805811,
+          0.711124,
+          1.37653,
+          1.18275,
+          0.871171,
+          0.768255,
+          0.709752
+        ],
+        "output_rms_mean": 0.508372,
+        "output_rms_std": 0.106136
+      },
+      {
+        "depth": 2,
+        "residual": true,
+        "label": "residual",
+        "grad_ratio_mean": 1.92221,
+        "grad_ratio_median": 1.75764,
+        "grad_ratio_min": 1.2859,
+        "grad_ratio_max": 2.83857,
+        "grad_ratio_values": [
+          1.46215,
+          2.72091,
+          1.65882,
+          2.83857,
+          1.7135,
+          1.8961,
+          1.80177,
+          1.2859
+        ],
+        "output_rms_mean": 1.4554,
+        "output_rms_std": 0.13067
+      },
+      {
+        "depth": 2,
+        "residual": false,
+        "label": "no residual",
+        "grad_ratio_mean": 0.660129,
+        "grad_ratio_median": 0.605428,
+        "grad_ratio_min": 0.229948,
+        "grad_ratio_max": 1.72044,
+        "grad_ratio_values": [
+          0.643101,
+          0.259019,
+          0.280058,
+          1.72044,
+          0.937612,
+          0.229948,
+          0.580693,
+          0.630163
+        ],
+        "output_rms_mean": 0.531987,
+        "output_rms_std": 0.268523
+      },
+      {
+        "depth": 4,
+        "residual": true,
+        "label": "residual",
+        "grad_ratio_mean": 2.93121,
+        "grad_ratio_median": 2.60992,
+        "grad_ratio_min": 1.81184,
+        "grad_ratio_max": 4.43729,
+        "grad_ratio_values": [
+          1.81184,
+          2.96999,
+          2.24985,
+          4.40729,
+          1.98657,
+          4.43729,
+          2.05455,
+          3.53233
+        ],
+        "output_rms_mean": 2.22582,
+        "output_rms_std": 0.391681
+      },
+      {
+        "depth": 4,
+        "residual": false,
+        "label": "no residual",
+        "grad_ratio_mean": 0.323235,
+        "grad_ratio_median": 0.311532,
+        "grad_ratio_min": 0.0859605,
+        "grad_ratio_max": 0.608692,
+        "grad_ratio_values": [
+          0.172665,
+          0.0892527,
+          0.0859605,
+          0.322253,
+          0.608692,
+          0.42815,
+          0.300811,
+          0.578096
+        ],
+        "output_rms_mean": 0.554544,
+        "output_rms_std": 0.194159
+      },
+      {
+        "depth": 8,
+        "residual": true,
+        "label": "residual",
+        "grad_ratio_mean": 3.6188,
+        "grad_ratio_median": 3.3821,
+        "grad_ratio_min": 1.67774,
+        "grad_ratio_max": 5.66234,
+        "grad_ratio_values": [
+          2.54004,
+          3.11064,
+          1.67774,
+          5.66234,
+          3.45398,
+          5.65746,
+          3.53799,
+          3.31022
+        ],
+        "output_rms_mean": 2.67659,
+        "output_rms_std": 0.383211
+      },
+      {
+        "depth": 8,
+        "residual": false,
+        "label": "no residual",
+        "grad_ratio_mean": 0.195544,
+        "grad_ratio_median": 0.0934312,
+        "grad_ratio_min": 0.00124941,
+        "grad_ratio_max": 0.949,
+        "grad_ratio_values": [
+          0.00704845,
+          0.00124941,
+          0.234796,
+          0.168493,
+          0.011574,
+          0.173821,
+          0.949,
+          0.0183689
+        ],
+        "output_rms_mean": 0.574701,
+        "output_rms_std": 0.11495
+      },
+      {
+        "depth": 16,
+        "residual": true,
+        "label": "residual",
+        "grad_ratio_mean": 5.35301,
+        "grad_ratio_median": 4.71752,
+        "grad_ratio_min": 2.43476,
+        "grad_ratio_max": 10.6837,
+        "grad_ratio_values": [
+          2.43476,
+          3.37274,
+          4.29444,
+          5.04021,
+          4.39483,
+          10.6837,
+          6.04826,
+          6.55513
+        ],
+        "output_rms_mean": 4.23092,
+        "output_rms_std": 0.803404
+      },
+      {
+        "depth": 16,
+        "residual": false,
+        "label": "no residual",
+        "grad_ratio_mean": 0.213704,
+        "grad_ratio_median": 0.00588393,
+        "grad_ratio_min": 0.000334181,
+        "grad_ratio_max": 1.51565,
+        "grad_ratio_values": [
+          0.000838698,
+          0.00130167,
+          1.51565,
+          0.0291309,
+          0.000334181,
+          0.151354,
+          0.000560971,
+          0.0104662
+        ],
+        "output_rms_mean": 0.595825,
+        "output_rms_std": 0.146951
+      },
+      {
+        "depth": 32,
+        "residual": true,
+        "label": "residual",
+        "grad_ratio_mean": 9.70908,
+        "grad_ratio_median": 7.19021,
+        "grad_ratio_min": 3.64495,
+        "grad_ratio_max": 20.6661,
+        "grad_ratio_values": [
+          3.64495,
+          8.70793,
+          4.8878,
+          17.5271,
+          5.67248,
+          20.6661,
+          4.48657,
+          12.0796
+        ],
+        "output_rms_mean": 5.57521,
+        "output_rms_std": 0.983134
+      },
+      {
+        "depth": 32,
+        "residual": false,
+        "label": "no residual",
+        "grad_ratio_mean": 0.0163717,
+        "grad_ratio_median": 3.74314e-05,
+        "grad_ratio_min": 6.69644e-07,
+        "grad_ratio_max": 0.11714,
+        "grad_ratio_values": [
+          6.69644e-07,
+          1.29487e-05,
+          0.000448417,
+          0.0132933,
+          2.77252e-06,
+          0.11714,
+          1.30785e-05,
+          6.17844e-05
+        ],
+        "output_rms_mean": 0.681677,
+        "output_rms_std": 0.163514
+      }
+    ]
+  },
+  "norm_init_experiment": {
+    "description": "Pre-LN vs Post-LN gradient flow at initialization across depth",
+    "problem": {
+      "depths": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "seeds": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "d_model": 8,
+      "num_heads": 2,
+      "d_ff": 16,
+      "n_tokens": 4,
+      "activation": "gelu",
+      "causal": true,
+      "residual": true,
+      "final_norm": "pre-LN은 True, Post-LN은 False (TransformerStack 기본값)",
+      "probe": "X, dOut ~ N(0,1). 기울기 노름은 블록 파라미터 전체(grad)의 L2 노름"
+    },
+    "rows": [
+      {
+        "depth": 2,
+        "norm": "pre",
+        "total_param_grad_mean": 43.0387,
+        "total_param_grad_std": 23.8305,
+        "top_block_param_grad_mean": 21.3894,
+        "bottom_block_param_grad_mean": 35.2685,
+        "top_bottom_ratio_mean": 0.700805,
+        "top_bottom_ratio_median": 0.700983,
+        "input_grad_ratio_mean": 2.28604,
+        "output_rms_mean": 0.999997,
+        "block_param_grad_profile_mean": [
+          35.2685,
+          21.3894
+        ],
+        "block_param_grad_profile_std": [
+          24.2151,
+          6.47287
+        ]
+      },
+      {
+        "depth": 2,
+        "norm": "post",
+        "total_param_grad_mean": 40.244,
+        "total_param_grad_std": 12.0698,
+        "top_block_param_grad_mean": 25.2941,
+        "bottom_block_param_grad_mean": 30.5819,
+        "top_bottom_ratio_mean": 0.921925,
+        "top_bottom_ratio_median": 0.807203,
+        "input_grad_ratio_mean": 1.33513,
+        "output_rms_mean": 0.999995,
+        "block_param_grad_profile_mean": [
+          30.5819,
+          25.2941
+        ],
+        "block_param_grad_profile_std": [
+          12.9139,
+          4.84186
+        ]
+      },
+      {
+        "depth": 4,
+        "norm": "pre",
+        "total_param_grad_mean": 44.718,
+        "total_param_grad_std": 19.9006,
+        "top_block_param_grad_mean": 13.5371,
+        "bottom_block_param_grad_mean": 32.6908,
+        "top_bottom_ratio_mean": 0.525342,
+        "top_bottom_ratio_median": 0.547484,
+        "input_grad_ratio_mean": 2.24405,
+        "output_rms_mean": 0.999999,
+        "block_param_grad_profile_mean": [
+          32.6908,
+          17.3537,
+          15.0213,
+          13.5371
+        ],
+        "block_param_grad_profile_std": [
+          21.1592,
+          5.07019,
+          4.6929,
+          5.13877
+        ]
+      },
+      {
+        "depth": 4,
+        "norm": "post",
+        "total_param_grad_mean": 48.7512,
+        "total_param_grad_std": 26.7351,
+        "top_block_param_grad_mean": 22.9153,
+        "bottom_block_param_grad_mean": 27.6417,
+        "top_bottom_ratio_mean": 1.10989,
+        "top_bottom_ratio_median": 1.00349,
+        "input_grad_ratio_mean": 1.1631,
+        "output_rms_mean": 0.999996,
+        "block_param_grad_profile_mean": [
+          27.6417,
+          24.7108,
+          18.7798,
+          22.9153
+        ],
+        "block_param_grad_profile_std": [
+          18.8555,
+          19.2249,
+          8.47347,
+          6.48395
+        ]
+      },
+      {
+        "depth": 8,
+        "norm": "pre",
+        "total_param_grad_mean": 65.8679,
+        "total_param_grad_std": 46.5601,
+        "top_block_param_grad_mean": 11.8779,
+        "bottom_block_param_grad_mean": 41.188,
+        "top_bottom_ratio_mean": 0.370771,
+        "top_bottom_ratio_median": 0.386677,
+        "input_grad_ratio_mean": 1.92521,
+        "output_rms_mean": 0.999999,
+        "block_param_grad_profile_mean": [
+          41.188,
+          27.7239,
+          22.8361,
+          18.7982,
+          17.8901,
+          11.6753,
+          10.7319,
+          11.8779
+        ],
+        "block_param_grad_profile_std": [
+          30.5295,
+          19.4291,
+          19.1921,
+          15.6497,
+          18.0191,
+          6.5648,
+          5.80839,
+          5.91296
+        ]
+      },
+      {
+        "depth": 8,
+        "norm": "post",
+        "total_param_grad_mean": 78.8313,
+        "total_param_grad_std": 51.9887,
+        "top_block_param_grad_mean": 27.0701,
+        "bottom_block_param_grad_mean": 24.7255,
+        "top_bottom_ratio_mean": 2.58697,
+        "top_bottom_ratio_median": 1.80141,
+        "input_grad_ratio_mean": 0.856836,
+        "output_rms_mean": 0.999995,
+        "block_param_grad_profile_mean": [
+          24.7255,
+          23.7836,
+          22.7151,
+          28.1839,
+          26.645,
+          22.3866,
+          29.6479,
+          27.0701
+        ],
+        "block_param_grad_profile_std": [
+          23.9266,
+          20.7311,
+          22.7892,
+          33.0713,
+          24.1739,
+          10.766,
+          14.5486,
+          8.92821
+        ]
+      },
+      {
+        "depth": 16,
+        "norm": "pre",
+        "total_param_grad_mean": 50.6086,
+        "total_param_grad_std": 17.6032,
+        "top_block_param_grad_mean": 6.68743,
+        "bottom_block_param_grad_mean": 29.6394,
+        "top_bottom_ratio_mean": 0.306774,
+        "top_bottom_ratio_median": 0.288578,
+        "input_grad_ratio_mean": 1.66352,
+        "output_rms_mean": 1.0,
+        "block_param_grad_profile_mean": [
+          29.6394,
+          18.1238,
+          12.9442,
+          11.2704,
+          9.82291,
+          8.84199,
+          9.49176,
+          8.96369,
+          8.11341,
+          7.71233,
+          7.16785,
+          7.44328,
+          6.95068,
+          6.56351,
+          6.1623,
+          6.68743
+        ],
+        "block_param_grad_profile_std": [
+          17.9201,
+          8.70851,
+          6.05822,
+          3.91352,
+          3.10523,
+          2.52694,
+          4.4992,
+          4.05513,
+          2.41078,
+          2.45454,
+          1.89054,
+          1.9413,
+          2.40158,
+          2.14118,
+          1.56425,
+          1.99905
+        ]
+      },
+      {
+        "depth": 16,
+        "norm": "post",
+        "total_param_grad_mean": 90.3004,
+        "total_param_grad_std": 49.5488,
+        "top_block_param_grad_mean": 26.5307,
+        "bottom_block_param_grad_mean": 16.5386,
+        "top_bottom_ratio_mean": 11.1295,
+        "top_bottom_ratio_median": 6.77723,
+        "input_grad_ratio_mean": 0.537656,
+        "output_rms_mean": 0.999996,
+        "block_param_grad_profile_mean": [
+          16.5386,
+          12.0888,
+          9.48308,
+          10.0587,
+          11.9788,
+          14.253,
+          16.5049,
+          17.0565,
+          14.5303,
+          14.01,
+          18.2419,
+          28.1923,
+          30.4374,
+          34.1029,
+          25.6885,
+          26.5307
+        ],
+        "block_param_grad_profile_std": [
+          26.086,
+          13.6461,
+          9.26639,
+          8.65783,
+          10.7562,
+          16.4963,
+          20.3491,
+          18.8334,
+          13.4664,
+          10.1516,
+          11.9263,
+          18.9852,
+          17.275,
+          25.4741,
+          10.2744,
+          8.72821
+        ]
+      }
+    ]
+  },
+  "norm_training_experiment": {
+    "description": "training transformer blocks (Pre-LN vs Post-LN, warmup, residual, activation) on the dual-lookup task",
+    "problem": {
+      "depth": 3,
+      "d_model": 8,
+      "num_heads": 2,
+      "d_ff": 16,
+      "n_tokens": 4,
+      "steps": 250,
+      "batch_size": 8,
+      "learning_rate": 0.05,
+      "seeds": [
+        0,
+        1
+      ],
+      "eval_size": 64,
+      "baseline_mse": 1.00997,
+      "optimizer": "Adam(beta1=0.9, beta2=0.999, eps=1e-8), lr 0.05 (warmup는 step/warmup로 선형 증가)",
+      "task": "Y[i] = [content_{i-1}, content_{i+1}] (Day 05 실험 2와 같은 과제, causal=False)"
+    },
+    "rows": [
+      {
+        "name": "pre_gelu",
+        "label": "Pre-LN · GELU",
+        "norm": "pre",
+        "activation": "gelu",
+        "residual": true,
+        "warmup_steps": 0,
+        "num_parameters": 1816,
+        "seeds": [
+          0,
+          1
+        ],
+        "record_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250
+        ],
+        "curve_eval_mse_mean": [
+          2.03087,
+          0.924444,
+          0.796326,
+          0.489571,
+          0.278969,
+          0.253059
+        ],
+        "curve_eval_mse_std": [
+          0.0740771,
+          0.0104823,
+          0.045557,
+          0.172247,
+          0.00380109,
+          0.020371
+        ],
+        "per_seed_curve": [
+          [
+            1.9568,
+            0.934927,
+            0.841883,
+            0.661817,
+            0.28277,
+            0.232688
+          ],
+          [
+            2.10495,
+            0.913962,
+            0.750769,
+            0.317324,
+            0.275168,
+            0.27343
+          ]
+        ],
+        "final_eval_mse_mean": 0.253059,
+        "final_eval_mse_std": 0.020371,
+        "per_seed_final": [
+          0.232688,
+          0.27343
+        ],
+        "initial_grad_norm_mean": 1.64284,
+        "max_grad_norm_mean": 1.64284
+      },
+      {
+        "name": "post_gelu",
+        "label": "Post-LN · GELU",
+        "norm": "post",
+        "activation": "gelu",
+        "residual": true,
+        "warmup_steps": 0,
+        "num_parameters": 1800,
+        "seeds": [
+          0,
+          1
+        ],
+        "record_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250
+        ],
+        "curve_eval_mse_mean": [
+          2.02262,
+          0.992306,
+          1.00202,
+          1.00193,
+          0.997167,
+          0.999012
+        ],
+        "curve_eval_mse_std": [
+          0.040599,
+          0.0285728,
+          0.0126999,
+          0.0162497,
+          0.0164883,
+          0.0125606
+        ],
+        "per_seed_curve": [
+          [
+            1.98202,
+            1.02088,
+            1.01472,
+            1.01818,
+            1.01366,
+            1.01157
+          ],
+          [
+            2.06322,
+            0.963733,
+            0.989322,
+            0.985681,
+            0.980678,
+            0.986452
+          ]
+        ],
+        "final_eval_mse_mean": 0.999012,
+        "final_eval_mse_std": 0.0125606,
+        "per_seed_final": [
+          1.01157,
+          0.986452
+        ],
+        "initial_grad_norm_mean": 1.72117,
+        "max_grad_norm_mean": 4.42795
+      },
+      {
+        "name": "post_gelu_warmup",
+        "label": "Post-LN · GELU · warmup 100",
+        "norm": "post",
+        "activation": "gelu",
+        "residual": true,
+        "warmup_steps": 100,
+        "num_parameters": 1800,
+        "seeds": [
+          0,
+          1
+        ],
+        "record_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250
+        ],
+        "curve_eval_mse_mean": [
+          2.02262,
+          0.93549,
+          0.87223,
+          0.856431,
+          0.77001,
+          0.671268
+        ],
+        "curve_eval_mse_std": [
+          0.040599,
+          0.00347993,
+          0.00343281,
+          0.00308127,
+          0.00214784,
+          0.0895191
+        ],
+        "per_seed_curve": [
+          [
+            1.98202,
+            0.93201,
+            0.875663,
+            0.859512,
+            0.772158,
+            0.760787
+          ],
+          [
+            2.06322,
+            0.938969,
+            0.868797,
+            0.853349,
+            0.767862,
+            0.581749
+          ]
+        ],
+        "final_eval_mse_mean": 0.671268,
+        "final_eval_mse_std": 0.0895191,
+        "per_seed_final": [
+          0.760787,
+          0.581749
+        ],
+        "initial_grad_norm_mean": 1.72117,
+        "max_grad_norm_mean": 2.1026
+      },
+      {
+        "name": "pre_gelu_warmup",
+        "label": "Pre-LN · GELU · warmup 100",
+        "norm": "pre",
+        "activation": "gelu",
+        "residual": true,
+        "warmup_steps": 100,
+        "num_parameters": 1816,
+        "seeds": [
+          0,
+          1
+        ],
+        "record_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250
+        ],
+        "curve_eval_mse_mean": [
+          2.03087,
+          0.932334,
+          0.872537,
+          0.820753,
+          0.616328,
+          0.481214
+        ],
+        "curve_eval_mse_std": [
+          0.0740771,
+          0.00887788,
+          0.0102028,
+          0.0568901,
+          0.248641,
+          0.211173
+        ],
+        "per_seed_curve": [
+          [
+            1.9568,
+            0.923456,
+            0.88274,
+            0.877644,
+            0.864969,
+            0.692387
+          ],
+          [
+            2.10495,
+            0.941211,
+            0.862334,
+            0.763863,
+            0.367687,
+            0.270041
+          ]
+        ],
+        "final_eval_mse_mean": 0.481214,
+        "final_eval_mse_std": 0.211173,
+        "per_seed_final": [
+          0.692387,
+          0.270041
+        ],
+        "initial_grad_norm_mean": 1.64284,
+        "max_grad_norm_mean": 2.00388
+      },
+      {
+        "name": "pre_gelu_no_residual",
+        "label": "Pre-LN · GELU · 잔차 없음",
+        "norm": "pre",
+        "activation": "gelu",
+        "residual": false,
+        "warmup_steps": 0,
+        "num_parameters": 1816,
+        "seeds": [
+          0,
+          1
+        ],
+        "record_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250
+        ],
+        "curve_eval_mse_mean": [
+          1.99825,
+          1.01045,
+          1.01567,
+          1.00915,
+          1.01265,
+          1.00671
+        ],
+        "curve_eval_mse_std": [
+          0.0039892,
+          0.00604071,
+          0.00617633,
+          0.00219419,
+          0.00205661,
+          0.00420748
+        ],
+        "per_seed_curve": [
+          [
+            1.99426,
+            1.00441,
+            1.0095,
+            1.00696,
+            1.01059,
+            1.0025
+          ],
+          [
+            2.00224,
+            1.01649,
+            1.02185,
+            1.01135,
+            1.01471,
+            1.01091
+          ]
+        ],
+        "final_eval_mse_mean": 1.00671,
+        "final_eval_mse_std": 0.00420748,
+        "per_seed_final": [
+          1.0025,
+          1.01091
+        ],
+        "initial_grad_norm_mean": 3.53528,
+        "max_grad_norm_mean": 12.6033
+      },
+      {
+        "name": "pre_relu",
+        "label": "Pre-LN · ReLU",
+        "norm": "pre",
+        "activation": "relu",
+        "residual": true,
+        "warmup_steps": 0,
+        "num_parameters": 1816,
+        "seeds": [
+          0,
+          1
+        ],
+        "record_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250
+        ],
+        "curve_eval_mse_mean": [
+          2.04254,
+          0.932455,
+          0.884478,
+          0.65486,
+          0.550127,
+          0.401631
+        ],
+        "curve_eval_mse_std": [
+          0.0605549,
+          0.0315406,
+          0.0672619,
+          0.250491,
+          0.285355,
+          0.139243
+        ],
+        "per_seed_curve": [
+          [
+            1.98198,
+            0.963995,
+            0.95174,
+            0.90535,
+            0.835483,
+            0.540874
+          ],
+          [
+            2.10309,
+            0.900914,
+            0.817217,
+            0.404369,
+            0.264772,
+            0.262387
+          ]
+        ],
+        "final_eval_mse_mean": 0.401631,
+        "final_eval_mse_std": 0.139243,
+        "per_seed_final": [
+          0.540874,
+          0.262387
+        ],
+        "initial_grad_norm_mean": 1.49263,
+        "max_grad_norm_mean": 1.50307
+      }
+    ]
+  },
+  "activation_stats": {
+    "description": "activation statistics under x ~ N(0,1) (midpoint integration) and GELU tanh-approx error",
+    "gelu_approx_error": {
+      "max_abs_diff": 0.000473236,
+      "x_at_max": -2.699,
+      "rms_diff": 0.000201358,
+      "range": [
+        -6.0,
+        6.0
+      ],
+      "step": 0.001
+    },
+    "normal_stats": [
+      {
+        "activation": "relu",
+        "mean": 0.398942,
+        "second_moment": 0.5,
+        "variance": 0.340845,
+        "zero_output_fraction": 0.5,
+        "zero_grad_fraction": 0.5,
+        "small_grad_fraction": 0.5,
+        "negative_grad_fraction": 0,
+        "min_grad": 0.0,
+        "max_grad": 1.0
+      },
+      {
+        "activation": "gelu",
+        "mean": 0.282095,
+        "second_moment": 0.425221,
+        "variance": 0.345644,
+        "zero_output_fraction": 0,
+        "zero_grad_fraction": 0,
+        "small_grad_fraction": 0.0148981,
+        "negative_grad_fraction": 0.226025,
+        "min_grad": -0.128904,
+        "max_grad": 1.1289
+      },
+      {
+        "activation": "gelu_tanh",
+        "mean": 0.282039,
+        "second_moment": 0.425194,
+        "variance": 0.345648,
+        "zero_output_fraction": 3e-13,
+        "zero_grad_fraction": 3e-13,
+        "small_grad_fraction": 0.0149572,
+        "negative_grad_fraction": 0.226025,
+        "min_grad": -0.128993,
+        "max_grad": 1.12899
+      },
+      {
+        "activation": "tanh",
+        "mean": 0.0,
+        "second_moment": 0.394294,
+        "variance": 0.394294,
+        "zero_output_fraction": 0,
+        "zero_grad_fraction": 0,
+        "small_grad_fraction": 0.00275345,
+        "negative_grad_fraction": 0,
+        "min_grad": 4.51042e-07,
+        "max_grad": 0.999999
+      }
+    ]
+  },
+  "ffn_layer_stats": {
+    "description": "zero fraction of hidden activations and their gradients in one FFN layer (8 -> 32 -> 8)",
+    "problem": {
+      "d_model": 8,
+      "d_ff": 32,
+      "n_tokens": 256,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "inputs": "X, dOut ~ N(0,1)"
+    },
+    "rows": [
+      {
+        "activation": "relu",
+        "hidden_zero_fraction_mean": 0.502238,
+        "grad_zero_fraction_mean": 0.502238,
+        "output_rms_mean": 0.580249,
+        "dx_rms_mean": 0.560316
+      },
+      {
+        "activation": "gelu",
+        "hidden_zero_fraction_mean": 0.0,
+        "grad_zero_fraction_mean": 0.0,
+        "output_rms_mean": 0.487404,
+        "dx_rms_mean": 0.498019
+      },
+      {
+        "activation": "gelu_tanh",
+        "hidden_zero_fraction_mean": 0.0,
+        "grad_zero_fraction_mean": 0.0,
+        "output_rms_mean": 0.487352,
+        "dx_rms_mean": 0.49796
+      },
+      {
+        "activation": "tanh",
+        "hidden_zero_fraction_mean": 0.0,
+        "grad_zero_fraction_mean": 0.0,
+        "output_rms_mean": 0.612053,
+        "dx_rms_mean": 0.631212
+      }
+    ]
+  },
+  "ffn_regression_experiment": {
+    "description": "FFN-only regression training (8 -> 32 -> 8) with different activations",
+    "problem": {
+      "d_model": 8,
+      "d_ff": 32,
+      "n_tokens": 4,
+      "steps": 300,
+      "batch_size": 8,
+      "learning_rate": 0.01,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "eval_size": 64,
+      "baseline_mse": 0.420495,
+      "optimizer": "Adam(beta1=0.9, beta2=0.999, eps=1e-8)",
+      "target": "Y = tanh(X A), A는 8x8 고정 랜덤 투영(scale 1/sqrt(8))"
+    },
+    "rows": [
+      {
+        "activation": "relu",
+        "num_parameters": 552,
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "record_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ],
+        "curve_eval_mse_mean": [
+          0.788032,
+          0.0567809,
+          0.0384881,
+          0.0340694,
+          0.0310101,
+          0.0281921,
+          0.0235277
+        ],
+        "curve_eval_mse_std": [
+          0.033184,
+          0.00347368,
+          0.000849467,
+          0.00105717,
+          0.00183414,
+          0.00261237,
+          0.00127048
+        ],
+        "per_seed_curve": [
+          [
+            0.757605,
+            0.0522103,
+            0.0373144,
+            0.035189,
+            0.0319274,
+            0.0279617,
+            0.023956
+          ],
+          [
+            0.772304,
+            0.0575069,
+            0.039297,
+            0.0343677,
+            0.0326526,
+            0.0315005,
+            0.0248247
+          ],
+          [
+            0.834188,
+            0.0606256,
+            0.0388528,
+            0.0326516,
+            0.0284502,
+            0.025114,
+            0.0218024
+          ]
+        ],
+        "final_eval_mse_mean": 0.0235277,
+        "final_eval_mse_std": 0.00127048,
+        "per_seed_final": [
+          0.023956,
+          0.0248247,
+          0.0218024
+        ],
+        "hidden_zero_fraction_mean": 0.38265
+      },
+      {
+        "activation": "gelu",
+        "num_parameters": 552,
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "record_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ],
+        "curve_eval_mse_mean": [
+          0.684858,
+          0.050561,
+          0.037961,
+          0.0354005,
+          0.0348805,
+          0.0342573,
+          0.0329057
+        ],
+        "curve_eval_mse_std": [
+          0.0288435,
+          0.00307597,
+          0.00169742,
+          0.000808824,
+          0.000988982,
+          0.00162144,
+          0.000142559
+        ],
+        "per_seed_curve": [
+          [
+            0.644689,
+            0.0462208,
+            0.0355618,
+            0.0365276,
+            0.0347371,
+            0.0329178,
+            0.0330433
+          ],
+          [
+            0.698796,
+            0.0524777,
+            0.0392286,
+            0.0346681,
+            0.0361571,
+            0.0365388,
+            0.0327093
+          ],
+          [
+            0.711088,
+            0.0529845,
+            0.0390927,
+            0.0350057,
+            0.0337474,
+            0.0333151,
+            0.0329645
+          ]
+        ],
+        "final_eval_mse_mean": 0.0329057,
+        "final_eval_mse_std": 0.000142559,
+        "per_seed_final": [
+          0.0330433,
+          0.0327093,
+          0.0329645
+        ],
+        "hidden_zero_fraction_mean": 0.0
+      },
+      {
+        "activation": "gelu_tanh",
+        "num_parameters": 552,
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "record_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ],
+        "curve_eval_mse_mean": [
+          0.684805,
+          0.0505595,
+          0.0379641,
+          0.0354036,
+          0.0348853,
+          0.0342636,
+          0.0329137
+        ],
+        "curve_eval_mse_std": [
+          0.0288464,
+          0.00307454,
+          0.00169722,
+          0.000808154,
+          0.000989084,
+          0.00162104,
+          0.00014363
+        ],
+        "per_seed_curve": [
+          [
+            0.644631,
+            0.0462213,
+            0.0355651,
+            0.0365297,
+            0.0347413,
+            0.0329235,
+            0.033051
+          ],
+          [
+            0.698751,
+            0.0524752,
+            0.0392314,
+            0.0346715,
+            0.0361622,
+            0.0365445,
+            0.0327154
+          ],
+          [
+            0.711033,
+            0.052982,
+            0.0390957,
+            0.0350096,
+            0.0337523,
+            0.0333229,
+            0.0329747
+          ]
+        ],
+        "final_eval_mse_mean": 0.0329137,
+        "final_eval_mse_std": 0.00014363,
+        "per_seed_final": [
+          0.033051,
+          0.0327154,
+          0.0329747
+        ],
+        "hidden_zero_fraction_mean": 0.0
+      },
+      {
+        "activation": "tanh",
+        "num_parameters": 552,
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "record_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300
+        ],
+        "curve_eval_mse_mean": [
+          0.823772,
+          0.0355173,
+          0.028072,
+          0.0212731,
+          0.0142503,
+          0.00838713,
+          0.00439515
+        ],
+        "curve_eval_mse_std": [
+          0.0460995,
+          0.00106604,
+          0.000527482,
+          0.000240667,
+          0.000513957,
+          5.37499e-05,
+          0.000247518
+        ],
+        "per_seed_curve": [
+          [
+            0.759577,
+            0.0362806,
+            0.0276232,
+            0.0214341,
+            0.01374,
+            0.00835404,
+            0.00448731
+          ],
+          [
+            0.84602,
+            0.0340097,
+            0.0288125,
+            0.0214522,
+            0.0149537,
+            0.00846294,
+            0.00405662
+          ],
+          [
+            0.865719,
+            0.0362614,
+            0.0277805,
+            0.0209329,
+            0.0140572,
+            0.00834441,
+            0.00464153
+          ]
+        ],
+        "final_eval_mse_mean": 0.00439515,
+        "final_eval_mse_std": 0.000247518,
+        "per_seed_final": [
+          0.00448731,
+          0.00405662,
+          0.00464153
+        ],
+        "hidden_zero_fraction_mean": 0.0
+      }
+    ]
+  }
+}

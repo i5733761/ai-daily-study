@@ -40,6 +40,9 @@ python3 day04/experiment.py
 
 # Day 05 실습: Scaled Dot-Product Attention + Multi-Head Attention
 python3 day05/experiment.py
+
+# Day 06 실습: Transformer Block (잔차 연결 · Pre-LN vs Post-LN · FFN 활성화)
+python3 day06/experiment.py
 ```
 
 특정 Day만 실행하려면 해당 폴더를 지정합니다.
@@ -53,9 +56,11 @@ python3 -m pytest day04 -q
 python3 -m unittest discover -s day04 -t . -v
 python3 -m pytest day05 -q
 python3 -m unittest discover -s day05 -t . -v
+python3 -m pytest day06 -q
+python3 -m unittest discover -s day06 -t . -v
 ```
 
-Day 02~Day 05 그림을 다시 그리려면(선택):
+Day 02~Day 06 그림을 다시 그리려면(선택):
 
 ```bash
 python3 -m pip install matplotlib
@@ -67,6 +72,8 @@ python3 day04/experiment.py      # results/day04_results.json 갱신 (약 25초)
 python3 day04/plot_results.py    # day04/figures/*.png 다시 생성
 python3 day05/experiment.py      # results/day05_results.json 갱신 (약 32초)
 python3 day05/plot_results.py    # day05/figures/*.png 다시 생성
+python3 day06/experiment.py      # results/day06_results.json 갱신 (약 60~70초)
+python3 day06/plot_results.py    # day06/figures/*.png 다시 생성
 ```
 
 ## 일별 학습 로그
@@ -78,8 +85,9 @@ python3 day05/plot_results.py    # day05/figures/*.png 다시 생성
 | 03 | 2026-12-16 | 학습률 스케줄러(Step·Cosine·WarmupCosine)와 가중치 감쇠(Adam vs AdamW) | [`day03/`](day03/) · [NOTES](day03/NOTES.md) | 60 passed |
 | 04 | 2026-12-17 | 정규화(BatchNorm vs LayerNorm)와 드롭아웃(Inverted Dropout) | [`day04/`](day04/) · [NOTES](day04/NOTES.md) | 96 passed |
 | 05 | 2026-12-18 | Scaled Dot-Product Attention과 Multi-Head Attention — 스케일·head·마스크 | [`day05/`](day05/) · [NOTES](day05/NOTES.md) | 98 passed |
+| 06 | 2026-12-19 | Transformer Block — 잔차 연결, Pre-LN vs Post-LN, FFN(ReLU vs GELU) | [`day06/`](day06/) · [NOTES](day06/NOTES.md) | 71 passed |
 
-전체 308개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
+전체 379개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
 
 ## 실험 결과 요약 (Day 02)
 
@@ -239,6 +247,84 @@ one-hot이 값 채널에도 들어가 내용 의존 가중치가 출력으로 �
 
 ![Multi-Head Attention](day05/figures/day05_multihead_attention.png)
 
+## 실험 결과 요약 (Day 06)
+
+### 1) 잔차 연결과 깊이별 기울기
+
+Pre-LN 블록(`d_model=8`, heads 2, `d_ff=16`, 토큰 4, GELU)을 depth 1~32로 쌓고 마지막
+LayerNorm을 끈 상태에서 `X ~ N(0,1)` 입력과 `dOut ~ N(0,1)` 출력 기울기로 역전파했습니다
+(시드 8개, 같은 시드의 입력을 두 경우에 그대로 사용). 표는 `||dL/dX|| / ||dOut||`의 중앙값
+(괄호는 평균)과 마지막 블록 출력(잔차 스트림)의 RMS입니다.
+
+| depth | 잔차 있음 (중앙값, 평균) | 잔차 없음 (중앙값, 평균) | 출력 RMS (있음 / 없음) |
+| --- | --- | --- | --- |
+| 1 | 1.445 (1.553) | 0.787 (0.872) | 1.321 / 0.508 |
+| 2 | 1.758 (1.922) | 0.605 (0.660) | 1.455 / 0.532 |
+| 4 | 2.610 (2.931) | 0.312 (0.323) | 2.226 / 0.555 |
+| 8 | 3.382 (3.619) | 0.0934 (0.196) | 2.677 / 0.575 |
+| 16 | 4.718 (5.353) | 0.005884 (0.214) | 4.231 / 0.596 |
+| 32 | **7.19** (9.709) | **3.743e-5** (0.0164) | **5.575** / 0.682 |
+
+잔차가 없으면 기울기가 depth 32에서 중앙값 `3.74e-5`배로 사라지고, 잔차가 있으면 1 아래로
+내려가지 않습니다(각 블록의 기여가 더해져 커집니다). 잔차 스트림의 RMS도 1.32 → 5.58로 커져
+Pre-LN에 마지막 LayerNorm이 필요한 이유를 보여 줍니다.
+
+### 2) Pre-LN vs Post-LN
+
+**(a) 초기화에서의 층별 기울기** (depth 16, causal=True, residual=True, 시드 8개 평균)
+
+| depth | norm | 전체 파라미터 기울기 | 맨 위 블록 | 맨 아래 블록 | 위/아래 비율 |
+| --- | --- | --- | --- | --- | --- |
+| 2 | pre | 43.04 | 21.39 | 35.27 | 0.70 |
+| 2 | post | 40.24 | 25.29 | 30.58 | 0.92 |
+| 4 | pre | 44.72 | 13.54 | 32.69 | 0.53 |
+| 4 | post | 48.75 | 22.92 | 27.64 | 1.11 |
+| 8 | pre | 65.87 | 11.88 | 41.19 | 0.37 |
+| 8 | post | 78.83 | 27.07 | 24.73 | 2.59 |
+| 16 | pre | 50.61 | **6.69** | 29.64 | **0.31** |
+| 16 | post | 90.30 | **26.53** | 16.54 | **11.13** |
+
+Post-LN은 깊어져도 맨 위 블록 기울기가 ~26으로 남고 전체 기울기도 커지지만(40→90),
+Pre-LN은 맨 위 블록 기울기가 작아지고(21→6.7) 전체는 depth와 거의 무관합니다.
+
+**(b) 학습 비교** — 이중 조회 과제, depth 3 블록 스택, 250스텝, 배치 8, Adam `lr=0.05`,
+기준선(0 예측) MSE 1.010, 시드 2개 평균.
+
+| 변형 | 파라미터 | 최종 평가 MSE | 시드별 | 최대 기울기 노름 |
+| --- | --- | --- | --- | --- |
+| **Pre-LN · GELU** | 1816 | **0.2531 ± 0.0204** | 0.233, 0.273 | 1.6 |
+| Post-LN · GELU | 1800 | 0.9990 ± 0.0126 | 1.012, 0.986 | 4.4 |
+| Post-LN · GELU · warmup 100 | 1800 | 0.6713 ± 0.0895 | 0.761, 0.582 | 2.1 |
+| Pre-LN · GELU · warmup 100 | 1816 | 0.4812 ± 0.2112 | 0.692, 0.270 | 2.0 |
+| Pre-LN · GELU · 잔차 없음 | 1816 | 1.0067 ± 0.0042 | 1.002, 1.011 | 12.6 |
+| Pre-LN · ReLU | 1816 | 0.4016 ± 0.1392 | 0.541, 0.262 | 1.5 |
+
+Pre-LN은 warmup 없이 수렴하고 Post-LN은 기준선 근처에 머뭅니다. warmup 100을 주면 Post-LN도
+0.671까지 내려가지만 250스텝 예산에서는 Pre-LN(0.253)에 못 미치고, Pre-LN에는 오히려
+손해입니다(0.253 → 0.481). 잔차를 끄면 Pre-LN도 전혀 배우지 못합니다(1.007).
+
+### 3) FFN 활성화 — ReLU vs GELU
+
+`x ~ N(0,1)`에서 적분한 통계(활성값=0 / 기울기=0 비율, 최소 기울기)와 FFN 한 층(8→32→8)의
+은닉 0 비율, FFN 단독 회귀 학습(8→32→8, 300스텝, 시드 3개, 기준선 0.4205)입니다.
+
+| activation | 평균 | 2차 모멘트 | 활성값=0 | 기울기=0 | 최소 기울기 | FFN 은닉 활성=0 | FFN 회귀 MSE |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| relu | 0.3989 | 0.5000 | **0.500** | **0.500** | 0.0000 | **0.502** | **0.0235** |
+| gelu | 0.2821 | 0.4252 | 0 | 0 | **-0.1289** | 0.000 | 0.0329 |
+| gelu_tanh | 0.2820 | 0.4252 | 0 | 0 | -0.1290 | 0.000 | 0.0329 |
+| tanh | 0.0000 | 0.3943 | 0 | 0 | 0.0000 | 0.000 | **0.0044** |
+
+GELU(exact)와 tanh 근사 GELU의 최대 오차는 **4.73e-4** (x=-2.70), RMS 2.01e-4이고 학습
+곡선도 소수점 넷째 자리까지 같습니다. ReLU는 입력의 절반을 정확히 0으로 지우고, GELU는
+0이 되는 곳 없이 음의 기울기 구간(-0.129)이 있습니다. 블록 학습에서는 GELU가 빨랐지만
+(0.253 vs 0.402, 단 seed 1은 0.273 vs 0.262로 거의 같음) 작은 FFN 회귀에서는 ReLU가 약간
+낮았고 매끄러운 목표에는 tanh가 가장 좋았습니다. 활성화의 우열은 과제에 따라 달랐습니다.
+
+![잔차·Pre-LN vs Post-LN](day06/figures/day06_residual_preln_postln.png)
+
+![FFN 활성화](day06/figures/day06_ffn_activations.png)
+
 ## 폴더 구조
 
 ```
@@ -286,18 +372,31 @@ one-hot이 값 채널에도 들어가 내용 의존 가중치가 출력으로 �
 │   └── figures/
 │       ├── day04_norm_batchnorm_vs_layernorm.png
 │       └── day04_inverted_dropout.png
-└── day05/
-    ├── attention.py              # softmax·ScaledDotProductAttention·MultiHeadAttention·위치 인코딩
-    ├── experiment.py             # 스케일·이중 조회·마스크 실험, 결과 JSON 저장
+├── day05/
+│   ├── attention.py            # softmax·ScaledDotProductAttention·MultiHeadAttention·위치 인코딩
+│   ├── experiment.py           # 스케일·이중 조회·마스크 실험, 결과 JSON 저장
+│   ├── plot_results.py         # 그림 생성(matplotlib, 선택)
+│   ├── test_attention.py       # 어텐션 단위 테스트
+│   ├── test_multihead.py       # Multi-Head·마스크·순서 등변성 테스트
+│   ├── test_experiment.py      # 실험·데이터·Adam·저장 도우미 테스트 (day05 합계 98개)
+│   ├── NOTES.md                # 수식 정리와 실험 해석
+│   ├── results/day05_results.json
+│   └── figures/
+│       ├── day05_scaled_dot_product.png
+│       └── day05_multihead_attention.png
+└── day06/
+    ├── transformer.py            # 활성화(ReLU·GELU·GELU_tanh·tanh)·FeedForward·TransformerBlock·TransformerStack
+    ├── experiment.py             # 잔차·Pre/Post-LN 초기화 기울기·학습 비교·FFN 활성화 실험, 결과 JSON 저장
     ├── plot_results.py           # 그림 생성(matplotlib, 선택)
-    ├── test_attention.py         # 어텐션 단위 테스트
-    ├── test_multihead.py         # Multi-Head·마스크·순서 등변성 테스트
-    ├── test_experiment.py        # 실험·데이터·Adam·저장 도우미 테스트 (day05 합계 98개)
+    ├── test_transformer.py       # 활성화·도우미 단위 테스트
+    ├── test_feedforward.py       # FeedForward 순전파·역전파 테스트
+    ├── test_block.py             # TransformerBlock·TransformerStack 테스트
+    ├── test_experiment.py        # 실험·데이터·저장 도우미 테스트 (day06 합계 71개)
     ├── NOTES.md                  # 수식 정리와 실험 해석
-    ├── results/day05_results.json
+    ├── results/day06_results.json
     └── figures/
-        ├── day05_scaled_dot_product.png
-        └── day05_multihead_attention.png
+        ├── day06_residual_preln_postln.png
+        └── day06_ffn_activations.png
 ```
 
 각 Day 폴더는 같은 구성(구현 `.py`, 테스트, `NOTES.md`)을 따릅니다.
