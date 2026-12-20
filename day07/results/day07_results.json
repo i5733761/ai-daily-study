@@ -1,0 +1,1971 @@
+{
+  "day": 7,
+  "date": "2026-12-20",
+  "model_config": {
+    "vocab_size": 8,
+    "d_model": 8,
+    "num_heads": 2,
+    "d_ff": 16,
+    "depth": 2,
+    "activation": "gelu",
+    "norm": "pre",
+    "causal": true
+  },
+  "training_experiment": {
+    "description": "mini GPT next-token prediction training on the alternating-increment mod-8 grammar",
+    "problem": {
+      "vocab_size": 8,
+      "seq_len": 8,
+      "num_grammar_sequences": 16,
+      "d_model": 8,
+      "num_heads": 2,
+      "d_ff": 16,
+      "depth": 2,
+      "activation": "gelu",
+      "steps": 300,
+      "batch_size": 8,
+      "learning_rate": 0.02,
+      "seeds": [
+        0,
+        1
+      ],
+      "optimizer": "Adam(beta1=0.9, beta2=0.999, eps=1e-8)",
+      "rule": "x_{t+1} = (x_t + d_t) mod 8, d_{t+1} = 3 - d_t, d_0 in {1, 2}",
+      "baseline_uniform_loss": 2.07944,
+      "baseline_uniform_accuracy": 0.125,
+      "accuracy_ceiling": 0.928571,
+      "loss_floor": 0.099021,
+      "accuracy_ceiling_note": "첫 전이(x0만 보고 x1 예측)는 반반이라 상한이 50%, 나머지 6개 전이는 결정적"
+    },
+    "rows": [
+      {
+        "seed": 0,
+        "num_parameters": 1352,
+        "record_steps": [
+          0,
+          25,
+          50,
+          75,
+          100,
+          125,
+          150,
+          175,
+          200,
+          225,
+          250,
+          275,
+          300
+        ],
+        "train_loss": [
+          2.5391,
+          2.03434,
+          1.1804,
+          0.50552,
+          0.249252,
+          0.192135,
+          0.180796,
+          0.168448,
+          0.138209,
+          0.142994,
+          0.191526,
+          0.127436,
+          0.135488
+        ],
+        "eval_loss": [
+          2.5391,
+          1.68109,
+          0.752594,
+          0.327002,
+          0.192219,
+          0.201467,
+          0.158235,
+          0.141592,
+          0.131386,
+          0.229196,
+          0.149288,
+          0.122761,
+          0.114495
+        ],
+        "eval_accuracy_all": [
+          0.125,
+          0.348214,
+          0.6875,
+          0.883929,
+          0.928571,
+          0.928571,
+          0.928571,
+          0.928571,
+          0.928571,
+          0.919643,
+          0.928571,
+          0.928571,
+          0.928571
+        ],
+        "eval_accuracy_deterministic": [
+          0.114583,
+          0.354167,
+          0.729167,
+          0.947917,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          0.989583,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "eval_exact_match": [
+          0.0,
+          0.0,
+          0.0625,
+          0.6875,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          0.9375,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "initial_grad_norm": 23.8478,
+        "max_grad_norm": 23.8478,
+        "final_eval": {
+          "loss": 0.114495,
+          "accuracy_all": 0.928571,
+          "accuracy_deterministic": 1.0,
+          "exact_match_prompt": 1.0,
+          "per_position_accuracy": [
+            0.5,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "position0_nll": 0.761462
+        }
+      },
+      {
+        "seed": 1,
+        "num_parameters": 1352,
+        "record_steps": [
+          0,
+          25,
+          50,
+          75,
+          100,
+          125,
+          150,
+          175,
+          200,
+          225,
+          250,
+          275,
+          300
+        ],
+        "train_loss": [
+          2.33051,
+          1.52643,
+          0.635171,
+          0.285159,
+          0.183933,
+          0.156668,
+          0.170508,
+          0.163358,
+          0.167067,
+          0.160934,
+          0.147588,
+          0.137434,
+          0.147737
+        ],
+        "eval_loss": [
+          2.33051,
+          1.0148,
+          0.409888,
+          0.207609,
+          0.160286,
+          0.129971,
+          0.166833,
+          0.146535,
+          0.141808,
+          0.165194,
+          0.138687,
+          0.146309,
+          0.168347
+        ],
+        "eval_accuracy_all": [
+          0.107143,
+          0.607143,
+          0.866071,
+          0.910714,
+          0.928571,
+          0.928571,
+          0.928571,
+          0.928571,
+          0.928571,
+          0.928571,
+          0.928571,
+          0.928571,
+          0.928571
+        ],
+        "eval_accuracy_deterministic": [
+          0.09375,
+          0.635417,
+          0.927083,
+          0.979167,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "eval_exact_match": [
+          0.0,
+          0.125,
+          0.6875,
+          0.875,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "initial_grad_norm": 10.5843,
+        "max_grad_norm": 18.5883,
+        "final_eval": {
+          "loss": 0.168347,
+          "accuracy_all": 0.928571,
+          "accuracy_deterministic": 1.0,
+          "exact_match_prompt": 1.0,
+          "per_position_accuracy": [
+            0.5,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "position0_nll": 1.06375
+        }
+      }
+    ],
+    "summary": {
+      "record_steps": [
+        0,
+        25,
+        50,
+        75,
+        100,
+        125,
+        150,
+        175,
+        200,
+        225,
+        250,
+        275,
+        300
+      ],
+      "train_loss_mean": [
+        2.43481,
+        1.78038,
+        0.907786,
+        0.395339,
+        0.216593,
+        0.174402,
+        0.175652,
+        0.165903,
+        0.152638,
+        0.151964,
+        0.169557,
+        0.132435,
+        0.141612
+      ],
+      "train_loss_std": [
+        0.104296,
+        0.253954,
+        0.272616,
+        0.110181,
+        0.0326595,
+        0.0177339,
+        0.00514397,
+        0.00254548,
+        0.0144293,
+        0.00897002,
+        0.0219687,
+        0.00499905,
+        0.00612449
+      ],
+      "eval_loss_mean": [
+        2.43481,
+        1.34795,
+        0.581241,
+        0.267305,
+        0.176252,
+        0.165719,
+        0.162534,
+        0.144064,
+        0.136597,
+        0.197195,
+        0.143987,
+        0.134535,
+        0.141421
+      ],
+      "eval_loss_std": [
+        0.104296,
+        0.333145,
+        0.171353,
+        0.0596963,
+        0.0159665,
+        0.035748,
+        0.00429883,
+        0.00247135,
+        0.00521094,
+        0.0320009,
+        0.00530025,
+        0.0117738,
+        0.0269262
+      ],
+      "eval_accuracy_all_mean": [
+        0.116071,
+        0.477679,
+        0.776786,
+        0.897321,
+        0.928571,
+        0.928571,
+        0.928571,
+        0.928571,
+        0.928571,
+        0.924107,
+        0.928571,
+        0.928571,
+        0.928571
+      ],
+      "eval_accuracy_deterministic_mean": [
+        0.104167,
+        0.494792,
+        0.828125,
+        0.963542,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.994792,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "eval_exact_match_mean": [
+        0.0,
+        0.0625,
+        0.375,
+        0.78125,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.96875,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "final_eval_loss_mean": 0.141421,
+      "final_eval_loss_std": 0.0269262,
+      "final_accuracy_all_mean": 0.928571,
+      "final_accuracy_deterministic_mean": 1.0,
+      "final_exact_match_mean": 1.0,
+      "final_position0_nll_mean": 0.912605
+    }
+  },
+  "kvcache_experiment": {
+    "description": "KV cache incremental decoding vs full prefix recomputation: equivalence, wall time, attention score counts",
+    "problem": {
+      "prompt_ids": [
+        0,
+        1,
+        3,
+        4
+      ],
+      "prompt_len": 4,
+      "new_tokens": 32,
+      "repeats": 3,
+      "depth": 2,
+      "num_heads": 2,
+      "d_k": 4,
+      "d_model": 8,
+      "timing_note": "스텝 1은 캐시 경로에서 프롬프트 프리필(P번의 forward_step), 재계산 경로에서 length P 전체 forward. 스텝 s는 각 경로에서 다음 토큰 logits을 얻는 벽시계 시간(ms, repeats회 중앙값).",
+      "attention_score_note": "층 × 헤드 × 허용 (질의, 키) 쌍. 전체 재계산은 n(n+1)/2, 캐시 스텝은 n개."
+    },
+    "steps": [
+      {
+        "step": 1,
+        "seq_len": 5,
+        "cached_step_ms": 0.73334,
+        "uncached_step_ms": 0.68416,
+        "cached_cumulative_ms": 0.73334,
+        "uncached_cumulative_ms": 0.68416,
+        "cached_attention_scores_step": 40,
+        "uncached_attention_scores_step": 40,
+        "cached_attention_scores_cum": 40,
+        "uncached_attention_scores_cum": 40,
+        "kv_cache_scalars": 128
+      },
+      {
+        "step": 2,
+        "seq_len": 6,
+        "cached_step_ms": 0.16761,
+        "uncached_step_ms": 0.69712,
+        "cached_cumulative_ms": 0.90086,
+        "uncached_cumulative_ms": 1.38128,
+        "cached_attention_scores_step": 20,
+        "uncached_attention_scores_step": 60,
+        "cached_attention_scores_cum": 60,
+        "uncached_attention_scores_cum": 100,
+        "kv_cache_scalars": 160
+      },
+      {
+        "step": 3,
+        "seq_len": 7,
+        "cached_step_ms": 0.17322,
+        "uncached_step_ms": 0.85646,
+        "cached_cumulative_ms": 1.07159,
+        "uncached_cumulative_ms": 2.23774,
+        "cached_attention_scores_step": 24,
+        "uncached_attention_scores_step": 84,
+        "cached_attention_scores_cum": 84,
+        "uncached_attention_scores_cum": 184,
+        "kv_cache_scalars": 192
+      },
+      {
+        "step": 4,
+        "seq_len": 8,
+        "cached_step_ms": 0.17699,
+        "uncached_step_ms": 1.00843,
+        "cached_cumulative_ms": 1.24665,
+        "uncached_cumulative_ms": 3.2354,
+        "cached_attention_scores_step": 28,
+        "uncached_attention_scores_step": 112,
+        "cached_attention_scores_cum": 112,
+        "uncached_attention_scores_cum": 296,
+        "kv_cache_scalars": 224
+      },
+      {
+        "step": 5,
+        "seq_len": 9,
+        "cached_step_ms": 0.18247,
+        "uncached_step_ms": 1.17766,
+        "cached_cumulative_ms": 1.42733,
+        "uncached_cumulative_ms": 4.42033,
+        "cached_attention_scores_step": 32,
+        "uncached_attention_scores_step": 144,
+        "cached_attention_scores_cum": 144,
+        "uncached_attention_scores_cum": 440,
+        "kv_cache_scalars": 256
+      },
+      {
+        "step": 6,
+        "seq_len": 10,
+        "cached_step_ms": 0.1885,
+        "uncached_step_ms": 1.36828,
+        "cached_cumulative_ms": 1.61362,
+        "uncached_cumulative_ms": 5.78861,
+        "cached_attention_scores_step": 36,
+        "uncached_attention_scores_step": 180,
+        "cached_attention_scores_cum": 180,
+        "uncached_attention_scores_cum": 620,
+        "kv_cache_scalars": 288
+      },
+      {
+        "step": 7,
+        "seq_len": 11,
+        "cached_step_ms": 0.19063,
+        "uncached_step_ms": 1.5769,
+        "cached_cumulative_ms": 1.80425,
+        "uncached_cumulative_ms": 7.37532,
+        "cached_attention_scores_step": 40,
+        "uncached_attention_scores_step": 220,
+        "cached_attention_scores_cum": 220,
+        "uncached_attention_scores_cum": 840,
+        "kv_cache_scalars": 320
+      },
+      {
+        "step": 8,
+        "seq_len": 12,
+        "cached_step_ms": 0.19672,
+        "uncached_step_ms": 1.77424,
+        "cached_cumulative_ms": 2.00311,
+        "uncached_cumulative_ms": 9.10873,
+        "cached_attention_scores_step": 44,
+        "uncached_attention_scores_step": 264,
+        "cached_attention_scores_cum": 264,
+        "uncached_attention_scores_cum": 1104,
+        "kv_cache_scalars": 352
+      },
+      {
+        "step": 9,
+        "seq_len": 13,
+        "cached_step_ms": 0.20068,
+        "uncached_step_ms": 1.94583,
+        "cached_cumulative_ms": 2.21773,
+        "uncached_cumulative_ms": 11.0546,
+        "cached_attention_scores_step": 48,
+        "uncached_attention_scores_step": 312,
+        "cached_attention_scores_cum": 312,
+        "uncached_attention_scores_cum": 1416,
+        "kv_cache_scalars": 384
+      },
+      {
+        "step": 10,
+        "seq_len": 14,
+        "cached_step_ms": 0.23225,
+        "uncached_step_ms": 2.14558,
+        "cached_cumulative_ms": 2.45665,
+        "uncached_cumulative_ms": 13.2001,
+        "cached_attention_scores_step": 52,
+        "uncached_attention_scores_step": 364,
+        "cached_attention_scores_cum": 364,
+        "uncached_attention_scores_cum": 1780,
+        "kv_cache_scalars": 416
+      },
+      {
+        "step": 11,
+        "seq_len": 15,
+        "cached_step_ms": 0.21459,
+        "uncached_step_ms": 2.45418,
+        "cached_cumulative_ms": 2.66434,
+        "uncached_cumulative_ms": 15.773,
+        "cached_attention_scores_step": 56,
+        "uncached_attention_scores_step": 420,
+        "cached_attention_scores_cum": 420,
+        "uncached_attention_scores_cum": 2200,
+        "kv_cache_scalars": 448
+      },
+      {
+        "step": 12,
+        "seq_len": 16,
+        "cached_step_ms": 0.21784,
+        "uncached_step_ms": 2.63169,
+        "cached_cumulative_ms": 2.87888,
+        "uncached_cumulative_ms": 18.4047,
+        "cached_attention_scores_step": 60,
+        "uncached_attention_scores_step": 480,
+        "cached_attention_scores_cum": 480,
+        "uncached_attention_scores_cum": 2680,
+        "kv_cache_scalars": 480
+      },
+      {
+        "step": 13,
+        "seq_len": 17,
+        "cached_step_ms": 0.22172,
+        "uncached_step_ms": 2.83059,
+        "cached_cumulative_ms": 3.09836,
+        "uncached_cumulative_ms": 21.2353,
+        "cached_attention_scores_step": 64,
+        "uncached_attention_scores_step": 544,
+        "cached_attention_scores_cum": 544,
+        "uncached_attention_scores_cum": 3224,
+        "kv_cache_scalars": 512
+      },
+      {
+        "step": 14,
+        "seq_len": 18,
+        "cached_step_ms": 0.2285,
+        "uncached_step_ms": 3.17675,
+        "cached_cumulative_ms": 3.32326,
+        "uncached_cumulative_ms": 24.412,
+        "cached_attention_scores_step": 68,
+        "uncached_attention_scores_step": 612,
+        "cached_attention_scores_cum": 612,
+        "uncached_attention_scores_cum": 3836,
+        "kv_cache_scalars": 544
+      },
+      {
+        "step": 15,
+        "seq_len": 19,
+        "cached_step_ms": 0.23032,
+        "uncached_step_ms": 3.37447,
+        "cached_cumulative_ms": 3.55358,
+        "uncached_cumulative_ms": 27.7865,
+        "cached_attention_scores_step": 72,
+        "uncached_attention_scores_step": 684,
+        "cached_attention_scores_cum": 684,
+        "uncached_attention_scores_cum": 4520,
+        "kv_cache_scalars": 576
+      },
+      {
+        "step": 16,
+        "seq_len": 20,
+        "cached_step_ms": 0.23805,
+        "uncached_step_ms": 3.59117,
+        "cached_cumulative_ms": 3.79163,
+        "uncached_cumulative_ms": 31.3777,
+        "cached_attention_scores_step": 76,
+        "uncached_attention_scores_step": 760,
+        "cached_attention_scores_cum": 760,
+        "uncached_attention_scores_cum": 5280,
+        "kv_cache_scalars": 608
+      },
+      {
+        "step": 17,
+        "seq_len": 21,
+        "cached_step_ms": 0.24421,
+        "uncached_step_ms": 3.91593,
+        "cached_cumulative_ms": 4.0383,
+        "uncached_cumulative_ms": 35.2936,
+        "cached_attention_scores_step": 80,
+        "uncached_attention_scores_step": 840,
+        "cached_attention_scores_cum": 840,
+        "uncached_attention_scores_cum": 6120,
+        "kv_cache_scalars": 640
+      },
+      {
+        "step": 18,
+        "seq_len": 22,
+        "cached_step_ms": 0.24918,
+        "uncached_step_ms": 4.1334,
+        "cached_cumulative_ms": 4.28966,
+        "uncached_cumulative_ms": 39.427,
+        "cached_attention_scores_step": 84,
+        "uncached_attention_scores_step": 924,
+        "cached_attention_scores_cum": 924,
+        "uncached_attention_scores_cum": 7044,
+        "kv_cache_scalars": 672
+      },
+      {
+        "step": 19,
+        "seq_len": 23,
+        "cached_step_ms": 0.2516,
+        "uncached_step_ms": 4.42732,
+        "cached_cumulative_ms": 4.54126,
+        "uncached_cumulative_ms": 43.8128,
+        "cached_attention_scores_step": 88,
+        "uncached_attention_scores_step": 1012,
+        "cached_attention_scores_cum": 1012,
+        "uncached_attention_scores_cum": 8056,
+        "kv_cache_scalars": 704
+      },
+      {
+        "step": 20,
+        "seq_len": 24,
+        "cached_step_ms": 0.25494,
+        "uncached_step_ms": 4.73996,
+        "cached_cumulative_ms": 4.7962,
+        "uncached_cumulative_ms": 48.51,
+        "cached_attention_scores_step": 92,
+        "uncached_attention_scores_step": 1104,
+        "cached_attention_scores_cum": 1104,
+        "uncached_attention_scores_cum": 9160,
+        "kv_cache_scalars": 736
+      },
+      {
+        "step": 21,
+        "seq_len": 25,
+        "cached_step_ms": 0.26126,
+        "uncached_step_ms": 4.99098,
+        "cached_cumulative_ms": 5.05546,
+        "uncached_cumulative_ms": 53.501,
+        "cached_attention_scores_step": 96,
+        "uncached_attention_scores_step": 1200,
+        "cached_attention_scores_cum": 1200,
+        "uncached_attention_scores_cum": 10360,
+        "kv_cache_scalars": 768
+      },
+      {
+        "step": 22,
+        "seq_len": 26,
+        "cached_step_ms": 0.26839,
+        "uncached_step_ms": 5.40699,
+        "cached_cumulative_ms": 5.35703,
+        "uncached_cumulative_ms": 58.9079,
+        "cached_attention_scores_step": 100,
+        "uncached_attention_scores_step": 1300,
+        "cached_attention_scores_cum": 1300,
+        "uncached_attention_scores_cum": 11660,
+        "kv_cache_scalars": 800
+      },
+      {
+        "step": 23,
+        "seq_len": 27,
+        "cached_step_ms": 0.27172,
+        "uncached_step_ms": 5.66619,
+        "cached_cumulative_ms": 5.62875,
+        "uncached_cumulative_ms": 64.6049,
+        "cached_attention_scores_step": 104,
+        "uncached_attention_scores_step": 1404,
+        "cached_attention_scores_cum": 1404,
+        "uncached_attention_scores_cum": 13064,
+        "kv_cache_scalars": 832
+      },
+      {
+        "step": 24,
+        "seq_len": 28,
+        "cached_step_ms": 0.27654,
+        "uncached_step_ms": 5.99554,
+        "cached_cumulative_ms": 5.90529,
+        "uncached_cumulative_ms": 70.6004,
+        "cached_attention_scores_step": 108,
+        "uncached_attention_scores_step": 1512,
+        "cached_attention_scores_cum": 1512,
+        "uncached_attention_scores_cum": 14576,
+        "kv_cache_scalars": 864
+      },
+      {
+        "step": 25,
+        "seq_len": 29,
+        "cached_step_ms": 0.28856,
+        "uncached_step_ms": 6.41283,
+        "cached_cumulative_ms": 6.20514,
+        "uncached_cumulative_ms": 77.0133,
+        "cached_attention_scores_step": 112,
+        "uncached_attention_scores_step": 1624,
+        "cached_attention_scores_cum": 1624,
+        "uncached_attention_scores_cum": 16200,
+        "kv_cache_scalars": 896
+      },
+      {
+        "step": 26,
+        "seq_len": 30,
+        "cached_step_ms": 0.29369,
+        "uncached_step_ms": 6.59462,
+        "cached_cumulative_ms": 6.49883,
+        "uncached_cumulative_ms": 83.6029,
+        "cached_attention_scores_step": 116,
+        "uncached_attention_scores_step": 1740,
+        "cached_attention_scores_cum": 1740,
+        "uncached_attention_scores_cum": 17940,
+        "kv_cache_scalars": 928
+      },
+      {
+        "step": 27,
+        "seq_len": 31,
+        "cached_step_ms": 0.29288,
+        "uncached_step_ms": 7.05345,
+        "cached_cumulative_ms": 6.79171,
+        "uncached_cumulative_ms": 90.7449,
+        "cached_attention_scores_step": 120,
+        "uncached_attention_scores_step": 1860,
+        "cached_attention_scores_cum": 1860,
+        "uncached_attention_scores_cum": 19800,
+        "kv_cache_scalars": 960
+      },
+      {
+        "step": 28,
+        "seq_len": 32,
+        "cached_step_ms": 0.29759,
+        "uncached_step_ms": 7.53381,
+        "cached_cumulative_ms": 7.08919,
+        "uncached_cumulative_ms": 98.307,
+        "cached_attention_scores_step": 124,
+        "uncached_attention_scores_step": 1984,
+        "cached_attention_scores_cum": 1984,
+        "uncached_attention_scores_cum": 21784,
+        "kv_cache_scalars": 992
+      },
+      {
+        "step": 29,
+        "seq_len": 33,
+        "cached_step_ms": 0.30277,
+        "uncached_step_ms": 7.81693,
+        "cached_cumulative_ms": 7.39483,
+        "uncached_cumulative_ms": 106.059,
+        "cached_attention_scores_step": 128,
+        "uncached_attention_scores_step": 2112,
+        "cached_attention_scores_cum": 2112,
+        "uncached_attention_scores_cum": 23896,
+        "kv_cache_scalars": 1024
+      },
+      {
+        "step": 30,
+        "seq_len": 34,
+        "cached_step_ms": 0.30828,
+        "uncached_step_ms": 8.20512,
+        "cached_cumulative_ms": 7.70311,
+        "uncached_cumulative_ms": 114.224,
+        "cached_attention_scores_step": 132,
+        "uncached_attention_scores_step": 2244,
+        "cached_attention_scores_cum": 2244,
+        "uncached_attention_scores_cum": 26140,
+        "kv_cache_scalars": 1056
+      },
+      {
+        "step": 31,
+        "seq_len": 35,
+        "cached_step_ms": 0.31592,
+        "uncached_step_ms": 8.59492,
+        "cached_cumulative_ms": 8.0153,
+        "uncached_cumulative_ms": 122.743,
+        "cached_attention_scores_step": 136,
+        "uncached_attention_scores_step": 2380,
+        "cached_attention_scores_cum": 2380,
+        "uncached_attention_scores_cum": 28520,
+        "kv_cache_scalars": 1088
+      },
+      {
+        "step": 32,
+        "seq_len": 36,
+        "cached_step_ms": 0.31589,
+        "uncached_step_ms": 8.96045,
+        "cached_cumulative_ms": 8.32982,
+        "uncached_cumulative_ms": 131.682,
+        "cached_attention_scores_step": 140,
+        "uncached_attention_scores_step": 2520,
+        "cached_attention_scores_cum": 2520,
+        "uncached_attention_scores_cum": 31040,
+        "kv_cache_scalars": 1120
+      }
+    ],
+    "summary": {
+      "tokens_identical": true,
+      "max_logits_abs_diff": 6e-15,
+      "total_time_cached_ms": 8.32982,
+      "total_time_uncached_ms": 131.682,
+      "time_speedup": 15.8086,
+      "total_attention_scores_cached": 2520,
+      "total_attention_scores_uncached": 31040,
+      "attention_score_ratio": 12.3175,
+      "kv_cache_scalars_final": 1120,
+      "generated_tokens": [
+        6,
+        7,
+        1,
+        2,
+        4,
+        5,
+        7,
+        0,
+        1,
+        2,
+        4,
+        5,
+        7,
+        0,
+        2,
+        4,
+        5,
+        7,
+        5,
+        7,
+        6,
+        7,
+        5,
+        7,
+        0,
+        2,
+        4,
+        5,
+        7,
+        5,
+        7,
+        0
+      ],
+      "final_step_time_ratio": 28.3657
+    }
+  },
+  "sampling_experiment": {
+    "description": "temperature / top-k / top-p sampling: distribution mechanics and Monte Carlo generation outcomes",
+    "problem": {
+      "prompt_ids": [
+        0,
+        1
+      ],
+      "true_continuation": [
+        3,
+        4,
+        6,
+        7,
+        1,
+        2
+      ],
+      "new_tokens": 6,
+      "num_samples": 200,
+      "temperature_grid": [
+        0.1,
+        0.3,
+        0.5,
+        0.7,
+        1.0,
+        1.5,
+        2.0
+      ],
+      "top_k_grid": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "top_p_grid": [
+        0.3,
+        0.5,
+        0.7,
+        0.8,
+        0.9,
+        0.95,
+        0.99,
+        1.0
+      ],
+      "synthetic_logits": [
+        2.0,
+        1.5,
+        1.0,
+        0.5,
+        0.0,
+        -0.5,
+        -1.0,
+        -1.5
+      ],
+      "nll_note": "mean_base_nll은 각 샘플 토큰을 모델의 T=1 기본 분포로 평가한 NLL(전략별 필터 이전)"
+    },
+    "distribution_analysis": [
+      {
+        "source": "synthetic",
+        "label": "고정 logits (설명용)",
+        "logits": [
+          2.0,
+          1.5,
+          1.0,
+          0.5,
+          0.0,
+          -0.5,
+          -1.0,
+          -1.5
+        ],
+        "base_probs": [
+          0.40081,
+          0.243104,
+          0.14745,
+          0.0894329,
+          0.0542438,
+          0.0329005,
+          0.0199552,
+          0.0121034
+        ],
+        "base_entropy": 1.61038,
+        "base_perplexity": 5.00473,
+        "base_argmax": 0,
+        "temperature_curve": [
+          {
+            "temperature": 0.1,
+            "probs": [
+              0.993262,
+              0.00669255,
+              4.5094e-05,
+              3.03841e-07,
+              2.04727e-09,
+              1.3794e-11,
+              9.3e-14,
+              1e-15
+            ],
+            "entropy": 0.040679,
+            "perplexity": 1.04152,
+            "max_prob": 0.993262,
+            "argmax": 0,
+            "argmax_prob": 0.993262
+          },
+          {
+            "temperature": 0.3,
+            "probs": [
+              0.811126,
+              0.153202,
+              0.0289361,
+              0.00546532,
+              0.00103227,
+              0.00019497,
+              3.68251e-05,
+              6.95535e-06
+            ],
+            "entropy": 0.597405,
+            "perplexity": 1.8174,
+            "max_prob": 0.811126,
+            "argmax": 0,
+            "argmax_prob": 0.811126
+          },
+          {
+            "temperature": 0.5,
+            "probs": [
+              0.632333,
+              0.232622,
+              0.0855769,
+              0.031482,
+              0.0115816,
+              0.00426062,
+              0.0015674,
+              0.000576613
+            ],
+            "entropy": 1.03763,
+            "perplexity": 2.82252,
+            "max_prob": 0.632333,
+            "argmax": 0,
+            "argmax_prob": 0.632333
+          },
+          {
+            "temperature": 0.7,
+            "probs": [
+              0.512148,
+              0.250718,
+              0.122737,
+              0.0600847,
+              0.029414,
+              0.0143994,
+              0.00704909,
+              0.00345082
+            ],
+            "entropy": 1.33525,
+            "perplexity": 3.80094,
+            "max_prob": 0.512148,
+            "argmax": 0,
+            "argmax_prob": 0.512148
+          },
+          {
+            "temperature": 1.0,
+            "probs": [
+              0.40081,
+              0.243104,
+              0.14745,
+              0.0894329,
+              0.0542438,
+              0.0329005,
+              0.0199552,
+              0.0121034
+            ],
+            "entropy": 1.61038,
+            "perplexity": 5.00473,
+            "max_prob": 0.40081,
+            "argmax": 0,
+            "argmax_prob": 0.40081
+          },
+          {
+            "temperature": 1.5,
+            "probs": [
+              0.304636,
+              0.218281,
+              0.156405,
+              0.112069,
+              0.0803011,
+              0.0575383,
+              0.041228,
+              0.0295411
+            ],
+            "entropy": 1.83209,
+            "perplexity": 6.24692,
+            "max_prob": 0.304636,
+            "argmax": 0,
+            "argmax_prob": 0.304636
+          },
+          {
+            "temperature": 2.0,
+            "probs": [
+              0.255821,
+              0.199233,
+              0.155163,
+              0.120841,
+              0.0941112,
+              0.0732939,
+              0.0570813,
+              0.044455
+            ],
+            "entropy": 1.93045,
+            "perplexity": 6.89258,
+            "max_prob": 0.255821,
+            "argmax": 0,
+            "argmax_prob": 0.255821
+          }
+        ],
+        "top_k_curve": [
+          {
+            "k": 1,
+            "kept_tokens": 1,
+            "kept_mass_of_base": 0.40081,
+            "entropy": 0.0,
+            "max_prob": 1.0
+          },
+          {
+            "k": 2,
+            "kept_tokens": 2,
+            "kept_mass_of_base": 0.643914,
+            "entropy": 0.662847,
+            "max_prob": 0.622459
+          },
+          {
+            "k": 3,
+            "kept_tokens": 3,
+            "kept_mass_of_base": 0.791364,
+            "entropy": 1.02019,
+            "max_prob": 0.50648
+          },
+          {
+            "k": 4,
+            "kept_tokens": 4,
+            "kept_mass_of_base": 0.880797,
+            "entropy": 1.24505,
+            "max_prob": 0.455054
+          },
+          {
+            "k": 5,
+            "kept_tokens": 5,
+            "kept_mass_of_base": 0.935041,
+            "entropy": 1.39428,
+            "max_prob": 0.428656
+          },
+          {
+            "k": 6,
+            "kept_tokens": 6,
+            "kept_mass_of_base": 0.967941,
+            "entropy": 1.49524,
+            "max_prob": 0.414085
+          },
+          {
+            "k": 7,
+            "kept_tokens": 7,
+            "kept_mass_of_base": 0.987897,
+            "entropy": 1.56385,
+            "max_prob": 0.405721
+          },
+          {
+            "k": 8,
+            "kept_tokens": 8,
+            "kept_mass_of_base": 1.0,
+            "entropy": 1.61038,
+            "max_prob": 0.40081
+          }
+        ],
+        "top_p_curve": [
+          {
+            "p": 0.3,
+            "kept_tokens": 1,
+            "kept_mass_of_base": 0.40081,
+            "entropy": 0.0,
+            "max_prob": 1.0
+          },
+          {
+            "p": 0.5,
+            "kept_tokens": 2,
+            "kept_mass_of_base": 0.643914,
+            "entropy": 0.662847,
+            "max_prob": 0.622459
+          },
+          {
+            "p": 0.7,
+            "kept_tokens": 3,
+            "kept_mass_of_base": 0.791364,
+            "entropy": 1.02019,
+            "max_prob": 0.50648
+          },
+          {
+            "p": 0.8,
+            "kept_tokens": 4,
+            "kept_mass_of_base": 0.880797,
+            "entropy": 1.24505,
+            "max_prob": 0.455054
+          },
+          {
+            "p": 0.9,
+            "kept_tokens": 5,
+            "kept_mass_of_base": 0.935041,
+            "entropy": 1.39428,
+            "max_prob": 0.428656
+          },
+          {
+            "p": 0.95,
+            "kept_tokens": 6,
+            "kept_mass_of_base": 0.967941,
+            "entropy": 1.49524,
+            "max_prob": 0.414085
+          },
+          {
+            "p": 0.99,
+            "kept_tokens": 8,
+            "kept_mass_of_base": 1.0,
+            "entropy": 1.61038,
+            "max_prob": 0.40081
+          },
+          {
+            "p": 1.0,
+            "kept_tokens": 8,
+            "kept_mass_of_base": 1.0,
+            "entropy": 1.61038,
+            "max_prob": 0.40081
+          }
+        ]
+      },
+      {
+        "source": "trained_model",
+        "label": "학습한 모델 (프롬프트 [0, 1] 뒤)",
+        "logits": [
+          -1.66878,
+          -3.94819,
+          2.34103,
+          10.2057,
+          5.68256,
+          0.338057,
+          -4.84735,
+          -1.91309
+        ],
+        "base_probs": [
+          6.88826e-06,
+          7.04972e-07,
+          0.000379793,
+          0.988822,
+          0.0107339,
+          5.12468e-05,
+          2.86862e-07,
+          5.39516e-06
+        ],
+        "base_entropy": 0.0634458,
+        "base_perplexity": 1.0655,
+        "base_argmax": 3,
+        "temperature_curve": [
+          {
+            "temperature": 0.1,
+            "probs": [
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "entropy": 0.0,
+            "perplexity": 1.0,
+            "max_prob": 1.0,
+            "argmax": 3,
+            "argmax_prob": 1.0
+          },
+          {
+            "temperature": 0.3,
+            "probs": [
+              0.0,
+              0.0,
+              4.119e-12,
+              1.0,
+              2.83224e-07,
+              5e-15,
+              0.0,
+              0.0
+            ],
+            "entropy": 4.55351e-06,
+            "perplexity": 1.0,
+            "max_prob": 1.0,
+            "argmax": 3,
+            "argmax_prob": 1.0
+          },
+          {
+            "temperature": 0.5,
+            "probs": [
+              4.8521e-11,
+              5.08e-13,
+              1.47505e-07,
+              0.999882,
+              0.000117822,
+              2.68563e-09,
+              8.4e-14,
+              2.9766e-11
+            ],
+            "entropy": 0.0011862,
+            "perplexity": 1.00119,
+            "max_prob": 0.999882,
+            "argmax": 3,
+            "argmax_prob": 0.999882
+          },
+          {
+            "temperature": 0.7,
+            "probs": [
+              4.28707e-08,
+              1.65183e-09,
+              1.31804e-05,
+              0.998426,
+              0.00155986,
+              7.53777e-07,
+              4.57202e-10,
+              3.024e-08
+            ],
+            "entropy": 0.0118143,
+            "perplexity": 1.01188,
+            "max_prob": 0.998426,
+            "argmax": 3,
+            "argmax_prob": 0.998426
+          },
+          {
+            "temperature": 1.0,
+            "probs": [
+              6.88826e-06,
+              7.04972e-07,
+              0.000379793,
+              0.988822,
+              0.0107339,
+              5.12468e-05,
+              2.86862e-07,
+              5.39516e-06
+            ],
+            "entropy": 0.0634458,
+            "perplexity": 1.0655,
+            "max_prob": 0.988822,
+            "argmax": 3,
+            "argmax_prob": 0.988822
+          },
+          {
+            "temperature": 1.5,
+            "probs": [
+              0.000345243,
+              7.55383e-05,
+              0.00500131,
+              0.946523,
+              0.0464042,
+              0.00131572,
+              4.14796e-05,
+              0.000293352
+            ],
+            "entropy": 0.235997,
+            "perplexity": 1.26617,
+            "max_prob": 0.946523,
+            "argmax": 3,
+            "argmax_prob": 0.946523
+          },
+          {
+            "temperature": 2.0,
+            "probs": [
+              0.00232062,
+              0.000742395,
+              0.0172315,
+              0.879242,
+              0.0916068,
+              0.00632969,
+              0.000473571,
+              0.00205377
+            ],
+            "entropy": 0.469899,
+            "perplexity": 1.59983,
+            "max_prob": 0.879242,
+            "argmax": 3,
+            "argmax_prob": 0.879242
+          }
+        ],
+        "top_k_curve": [
+          {
+            "k": 1,
+            "kept_tokens": 1,
+            "kept_mass_of_base": 0.988822,
+            "entropy": 0.0,
+            "max_prob": 1.0
+          },
+          {
+            "k": 2,
+            "kept_tokens": 2,
+            "kept_mass_of_base": 0.999556,
+            "entropy": 0.0593689,
+            "max_prob": 0.989261
+          },
+          {
+            "k": 3,
+            "kept_tokens": 3,
+            "kept_mass_of_base": 0.999935,
+            "entropy": 0.0627174,
+            "max_prob": 0.988886
+          },
+          {
+            "k": 4,
+            "kept_tokens": 4,
+            "kept_mass_of_base": 0.999987,
+            "entropy": 0.0632717,
+            "max_prob": 0.988835
+          },
+          {
+            "k": 5,
+            "kept_tokens": 5,
+            "kept_mass_of_base": 0.999994,
+            "entropy": 0.0633601,
+            "max_prob": 0.988828
+          },
+          {
+            "k": 6,
+            "kept_tokens": 6,
+            "kept_mass_of_base": 0.999999,
+            "entropy": 0.0634306,
+            "max_prob": 0.988823
+          },
+          {
+            "k": 7,
+            "kept_tokens": 7,
+            "kept_mass_of_base": 1.0,
+            "entropy": 0.0634412,
+            "max_prob": 0.988822
+          },
+          {
+            "k": 8,
+            "kept_tokens": 8,
+            "kept_mass_of_base": 1.0,
+            "entropy": 0.0634458,
+            "max_prob": 0.988822
+          }
+        ],
+        "top_p_curve": [
+          {
+            "p": 0.3,
+            "kept_tokens": 1,
+            "kept_mass_of_base": 0.988822,
+            "entropy": 0.0,
+            "max_prob": 1.0
+          },
+          {
+            "p": 0.5,
+            "kept_tokens": 1,
+            "kept_mass_of_base": 0.988822,
+            "entropy": 0.0,
+            "max_prob": 1.0
+          },
+          {
+            "p": 0.7,
+            "kept_tokens": 1,
+            "kept_mass_of_base": 0.988822,
+            "entropy": 0.0,
+            "max_prob": 1.0
+          },
+          {
+            "p": 0.8,
+            "kept_tokens": 1,
+            "kept_mass_of_base": 0.988822,
+            "entropy": 0.0,
+            "max_prob": 1.0
+          },
+          {
+            "p": 0.9,
+            "kept_tokens": 1,
+            "kept_mass_of_base": 0.988822,
+            "entropy": 0.0,
+            "max_prob": 1.0
+          },
+          {
+            "p": 0.95,
+            "kept_tokens": 1,
+            "kept_mass_of_base": 0.988822,
+            "entropy": 0.0,
+            "max_prob": 1.0
+          },
+          {
+            "p": 0.99,
+            "kept_tokens": 2,
+            "kept_mass_of_base": 0.999556,
+            "entropy": 0.0593689,
+            "max_prob": 0.989261
+          },
+          {
+            "p": 1.0,
+            "kept_tokens": 8,
+            "kept_mass_of_base": 1.0,
+            "entropy": 0.0634458,
+            "max_prob": 0.988822
+          }
+        ]
+      },
+      {
+        "source": "initial_model",
+        "label": "초기화 모델 (프롬프트 [0, 1] 뒤)",
+        "logits": [
+          -1.07553,
+          1.37222,
+          -0.482389,
+          -1.3585,
+          -0.0395084,
+          0.418234,
+          0.287198,
+          -0.486805
+        ],
+        "base_probs": [
+          0.0355798,
+          0.411383,
+          0.0643875,
+          0.026811,
+          0.100263,
+          0.158467,
+          0.139005,
+          0.0641039
+        ],
+        "base_entropy": 1.73066,
+        "base_perplexity": 5.64437,
+        "base_argmax": 1,
+        "temperature_curve": [
+          {
+            "temperature": 0.1,
+            "probs": [
+              2.3417e-11,
+              0.999908,
+              8.82088e-09,
+              1.382e-12,
+              7.39467e-07,
+              7.19236e-05,
+              1.93993e-05,
+              8.43988e-09
+            ],
+            "entropy": 0.000999468,
+            "perplexity": 1.001,
+            "max_prob": 0.999908,
+            "argmax": 1,
+            "argmax_prob": 0.999908
+          },
+          {
+            "temperature": 0.3,
+            "probs": [
+              0.000264421,
+              0.924213,
+              0.00190966,
+              0.000102957,
+              0.0083578,
+              0.0384364,
+              0.0248341,
+              0.00188176
+            ],
+            "entropy": 0.356747,
+            "perplexity": 1.42867,
+            "max_prob": 0.924213,
+            "argmax": 1,
+            "argmax_prob": 0.924213
+          },
+          {
+            "temperature": 0.5,
+            "probs": [
+              0.0054108,
+              0.723347,
+              0.0177197,
+              0.0030724,
+              0.0429673,
+              0.107332,
+              0.0825871,
+              0.0175639
+            ],
+            "entropy": 1.00348,
+            "perplexity": 2.72776,
+            "max_prob": 0.723347,
+            "argmax": 1,
+            "argmax_prob": 0.723347
+          },
+          {
+            "temperature": 0.7,
+            "probs": [
+              0.0168988,
+              0.557812,
+              0.0394323,
+              0.0112797,
+              0.0742378,
+              0.142764,
+              0.118391,
+              0.0391844
+            ],
+            "entropy": 1.42316,
+            "perplexity": 4.1502,
+            "max_prob": 0.557812,
+            "argmax": 1,
+            "argmax_prob": 0.557812
+          },
+          {
+            "temperature": 1.0,
+            "probs": [
+              0.0355798,
+              0.411383,
+              0.0643875,
+              0.026811,
+              0.100263,
+              0.158467,
+              0.139005,
+              0.0641039
+            ],
+            "entropy": 1.73066,
+            "perplexity": 5.64437,
+            "max_prob": 0.411383,
+            "argmax": 1,
+            "argmax_prob": 0.411383
+          },
+          {
+            "temperature": 1.5,
+            "probs": [
+              0.058515,
+              0.299201,
+              0.0868959,
+              0.0484551,
+              0.116742,
+              0.158401,
+              0.14515,
+              0.0866405
+            ],
+            "entropy": 1.92076,
+            "perplexity": 6.82615,
+            "max_prob": 0.299201,
+            "argmax": 1,
+            "argmax_prob": 0.299201
+          },
+          {
+            "temperature": 2.0,
+            "probs": [
+              0.0728779,
+              0.247809,
+              0.0980381,
+              0.0632631,
+              0.122339,
+              0.153802,
+              0.144048,
+              0.0978219
+            ],
+            "entropy": 1.99037,
+            "perplexity": 7.31823,
+            "max_prob": 0.247809,
+            "argmax": 1,
+            "argmax_prob": 0.247809
+          }
+        ],
+        "top_k_curve": [
+          {
+            "k": 1,
+            "kept_tokens": 1,
+            "kept_mass_of_base": 0.411383,
+            "entropy": 0.0,
+            "max_prob": 1.0
+          },
+          {
+            "k": 2,
+            "kept_tokens": 2,
+            "kept_mass_of_base": 0.56985,
+            "entropy": 0.591135,
+            "max_prob": 0.721915
+          },
+          {
+            "k": 3,
+            "kept_tokens": 3,
+            "kept_mass_of_base": 0.708854,
+            "entropy": 0.97016,
+            "max_prob": 0.580349
+          },
+          {
+            "k": 4,
+            "kept_tokens": 4,
+            "kept_mass_of_base": 0.809118,
+            "entropy": 1.2246,
+            "max_prob": 0.508434
+          },
+          {
+            "k": 5,
+            "kept_tokens": 5,
+            "kept_mass_of_base": 0.873505,
+            "entropy": 1.39747,
+            "max_prob": 0.470957
+          },
+          {
+            "k": 6,
+            "kept_tokens": 6,
+            "kept_mass_of_base": 0.937609,
+            "entropy": 1.55132,
+            "max_prob": 0.438758
+          },
+          {
+            "k": 7,
+            "kept_tokens": 7,
+            "kept_mass_of_base": 0.973189,
+            "entropy": 1.65146,
+            "max_prob": 0.422717
+          },
+          {
+            "k": 8,
+            "kept_tokens": 8,
+            "kept_mass_of_base": 1.0,
+            "entropy": 1.73066,
+            "max_prob": 0.411383
+          }
+        ],
+        "top_p_curve": [
+          {
+            "p": 0.3,
+            "kept_tokens": 1,
+            "kept_mass_of_base": 0.411383,
+            "entropy": 0.0,
+            "max_prob": 1.0
+          },
+          {
+            "p": 0.5,
+            "kept_tokens": 2,
+            "kept_mass_of_base": 0.56985,
+            "entropy": 0.591135,
+            "max_prob": 0.721915
+          },
+          {
+            "p": 0.7,
+            "kept_tokens": 3,
+            "kept_mass_of_base": 0.708854,
+            "entropy": 0.97016,
+            "max_prob": 0.580349
+          },
+          {
+            "p": 0.8,
+            "kept_tokens": 4,
+            "kept_mass_of_base": 0.809118,
+            "entropy": 1.2246,
+            "max_prob": 0.508434
+          },
+          {
+            "p": 0.9,
+            "kept_tokens": 6,
+            "kept_mass_of_base": 0.937609,
+            "entropy": 1.55132,
+            "max_prob": 0.438758
+          },
+          {
+            "p": 0.95,
+            "kept_tokens": 7,
+            "kept_mass_of_base": 0.973189,
+            "entropy": 1.65146,
+            "max_prob": 0.422717
+          },
+          {
+            "p": 0.99,
+            "kept_tokens": 8,
+            "kept_mass_of_base": 1.0,
+            "entropy": 1.73066,
+            "max_prob": 0.411383
+          },
+          {
+            "p": 1.0,
+            "kept_tokens": 8,
+            "kept_mass_of_base": 1.0,
+            "entropy": 1.73066,
+            "max_prob": 0.411383
+          }
+        ]
+      }
+    ],
+    "strategies": [
+      {
+        "name": "greedy",
+        "label": "Greedy",
+        "temperature": 0.0,
+        "top_k": null,
+        "top_p": null,
+        "num_samples": 200,
+        "steps": 6,
+        "rule_accuracy": 1.0,
+        "exact_match_rate": 1.0,
+        "unique_sequences": 1,
+        "unique_sequences_ratio": 0.005,
+        "mean_base_nll": 0.00726762,
+        "base_perplexity": 1.00729,
+        "mean_kept_tokens": 1.0,
+        "example_completion": [
+          3,
+          4,
+          6,
+          7,
+          1,
+          2
+        ]
+      },
+      {
+        "name": "t0.3",
+        "label": "T = 0.3",
+        "temperature": 0.3,
+        "top_k": null,
+        "top_p": null,
+        "num_samples": 200,
+        "steps": 6,
+        "rule_accuracy": 1.0,
+        "exact_match_rate": 1.0,
+        "unique_sequences": 1,
+        "unique_sequences_ratio": 0.005,
+        "mean_base_nll": 0.00726762,
+        "base_perplexity": 1.00729,
+        "mean_kept_tokens": 8.0,
+        "example_completion": [
+          3,
+          4,
+          6,
+          7,
+          1,
+          2
+        ]
+      },
+      {
+        "name": "t0.7",
+        "label": "T = 0.7",
+        "temperature": 0.7,
+        "top_k": null,
+        "top_p": null,
+        "num_samples": 200,
+        "steps": 6,
+        "rule_accuracy": 0.999167,
+        "exact_match_rate": 0.995,
+        "unique_sequences": 2,
+        "unique_sequences_ratio": 0.01,
+        "mean_base_nll": 0.0107164,
+        "base_perplexity": 1.01077,
+        "mean_kept_tokens": 8.0,
+        "example_completion": [
+          3,
+          4,
+          6,
+          7,
+          1,
+          2
+        ]
+      },
+      {
+        "name": "t1.0",
+        "label": "T = 1.0",
+        "temperature": 1.0,
+        "top_k": null,
+        "top_p": null,
+        "num_samples": 200,
+        "steps": 6,
+        "rule_accuracy": 0.983333,
+        "exact_match_rate": 0.97,
+        "unique_sequences": 6,
+        "unique_sequences_ratio": 0.03,
+        "mean_base_nll": 0.0377927,
+        "base_perplexity": 1.03852,
+        "mean_kept_tokens": 8.0,
+        "example_completion": [
+          3,
+          4,
+          6,
+          7,
+          1,
+          2
+        ]
+      },
+      {
+        "name": "t1.5",
+        "label": "T = 1.5",
+        "temperature": 1.5,
+        "top_k": null,
+        "top_p": null,
+        "num_samples": 200,
+        "steps": 6,
+        "rule_accuracy": 0.895,
+        "exact_match_rate": 0.77,
+        "unique_sequences": 31,
+        "unique_sequences_ratio": 0.155,
+        "mean_base_nll": 0.297338,
+        "base_perplexity": 1.34627,
+        "mean_kept_tokens": 8.0,
+        "example_completion": [
+          3,
+          4,
+          6,
+          7,
+          1,
+          2
+        ]
+      },
+      {
+        "name": "t2.0",
+        "label": "T = 2.0",
+        "temperature": 2.0,
+        "top_k": null,
+        "top_p": null,
+        "num_samples": 200,
+        "steps": 6,
+        "rule_accuracy": 0.7425,
+        "exact_match_rate": 0.54,
+        "unique_sequences": 54,
+        "unique_sequences_ratio": 0.27,
+        "mean_base_nll": 0.678875,
+        "base_perplexity": 1.97166,
+        "mean_kept_tokens": 8.0,
+        "example_completion": [
+          3,
+          4,
+          6,
+          7,
+          1,
+          2
+        ]
+      },
+      {
+        "name": "topk3",
+        "label": "Top-k = 3",
+        "temperature": 1.0,
+        "top_k": 3,
+        "top_p": null,
+        "num_samples": 200,
+        "steps": 6,
+        "rule_accuracy": 0.995,
+        "exact_match_rate": 0.985,
+        "unique_sequences": 3,
+        "unique_sequences_ratio": 0.015,
+        "mean_base_nll": 0.0245303,
+        "base_perplexity": 1.02483,
+        "mean_kept_tokens": 3.0,
+        "example_completion": [
+          3,
+          4,
+          6,
+          7,
+          1,
+          2
+        ]
+      },
+      {
+        "name": "topp0.9",
+        "label": "Top-p = 0.9",
+        "temperature": 1.0,
+        "top_k": null,
+        "top_p": 0.9,
+        "num_samples": 200,
+        "steps": 6,
+        "rule_accuracy": 1.0,
+        "exact_match_rate": 1.0,
+        "unique_sequences": 1,
+        "unique_sequences_ratio": 0.005,
+        "mean_base_nll": 0.00726762,
+        "base_perplexity": 1.00729,
+        "mean_kept_tokens": 1.0,
+        "example_completion": [
+          3,
+          4,
+          6,
+          7,
+          1,
+          2
+        ]
+      },
+      {
+        "name": "topp0.5",
+        "label": "Top-p = 0.5",
+        "temperature": 1.0,
+        "top_k": null,
+        "top_p": 0.5,
+        "num_samples": 200,
+        "steps": 6,
+        "rule_accuracy": 1.0,
+        "exact_match_rate": 1.0,
+        "unique_sequences": 1,
+        "unique_sequences_ratio": 0.005,
+        "mean_base_nll": 0.00726762,
+        "base_perplexity": 1.00729,
+        "mean_kept_tokens": 1.0,
+        "example_completion": [
+          3,
+          4,
+          6,
+          7,
+          1,
+          2
+        ]
+      }
+    ]
+  }
+}

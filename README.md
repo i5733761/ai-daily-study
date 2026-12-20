@@ -43,6 +43,9 @@ python3 day05/experiment.py
 
 # Day 06 실습: Transformer Block (잔차 연결 · Pre-LN vs Post-LN · FFN 활성화)
 python3 day06/experiment.py
+
+# Day 07 실습: 미니 Autoregressive Transformer(GPT) · KV Cache · 디코딩 샘플링
+python3 day07/experiment.py
 ```
 
 특정 Day만 실행하려면 해당 폴더를 지정합니다.
@@ -58,9 +61,11 @@ python3 -m pytest day05 -q
 python3 -m unittest discover -s day05 -t . -v
 python3 -m pytest day06 -q
 python3 -m unittest discover -s day06 -t . -v
+python3 -m pytest day07 -q
+python3 -m unittest discover -s day07 -t . -v
 ```
 
-Day 02~Day 06 그림을 다시 그리려면(선택):
+Day 02~Day 07 그림을 다시 그리려면(선택):
 
 ```bash
 python3 -m pip install matplotlib
@@ -74,6 +79,8 @@ python3 day05/experiment.py      # results/day05_results.json 갱신 (약 32초)
 python3 day05/plot_results.py    # day05/figures/*.png 다시 생성
 python3 day06/experiment.py      # results/day06_results.json 갱신 (약 60~70초)
 python3 day06/plot_results.py    # day06/figures/*.png 다시 생성
+python3 day07/experiment.py      # results/day07_results.json 갱신 (약 20초)
+python3 day07/plot_results.py    # day07/figures/*.png 다시 생성
 ```
 
 ## 일별 학습 로그
@@ -86,8 +93,9 @@ python3 day06/plot_results.py    # day06/figures/*.png 다시 생성
 | 04 | 2026-12-17 | 정규화(BatchNorm vs LayerNorm)와 드롭아웃(Inverted Dropout) | [`day04/`](day04/) · [NOTES](day04/NOTES.md) | 96 passed |
 | 05 | 2026-12-18 | Scaled Dot-Product Attention과 Multi-Head Attention — 스케일·head·마스크 | [`day05/`](day05/) · [NOTES](day05/NOTES.md) | 98 passed |
 | 06 | 2026-12-19 | Transformer Block — 잔차 연결, Pre-LN vs Post-LN, FFN(ReLU vs GELU) | [`day06/`](day06/) · [NOTES](day06/NOTES.md) | 71 passed |
+| 07 | 2026-12-20 | 미니 Autoregressive Transformer(GPT) — KV Cache와 디코딩 샘플링(Temperature·Top-k·Top-p) | [`day07/`](day07/) · [NOTES](day07/NOTES.md) | 47 passed |
 
-전체 379개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
+전체 426개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
 
 ## 실험 결과 요약 (Day 02)
 
@@ -325,6 +333,83 @@ GELU(exact)와 tanh 근사 GELU의 최대 오차는 **4.73e-4** (x=-2.70), RMS 2
 
 ![FFN 활성화](day06/figures/day06_ffn_activations.png)
 
+## 실험 결과 요약 (Day 07)
+
+### 1) 미니 GPT 학습 — 교대 증분 mod 8 문법 (next-token prediction)
+
+어휘 8개, 길이 8인 작은 문법(`x_{t+1} = (x_t + d_t) mod 8`, 증분 `d`가 1, 2, 1, 2 … 교대)의 시퀀스
+16개를 MiniGPT(`d_model=8`, heads 2, `d_ff=16`, depth 2, Pre-LN, GELU, 파라미터 1352개)로 학습했습니다.
+Adam `lr=0.02`, 배치 8, 300스텝, 시드 2개, 평가는 문법 16개 전체입니다.
+
+| seed | 최종 손실 | 정확도(전체 7전이) | 정확도(결정적 6전이) | 프롬프트 완전 일치 | position 0 NLL |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 0.1145 | 0.9286 | **1.0000** | **1.0000** | 0.7615 |
+| 1 | 0.1683 | 0.9286 | **1.0000** | **1.0000** | 1.0638 |
+| 평균 | **0.1414 ± 0.0269** | 0.9286 | 1.0000 | 1.0000 | 0.9126 |
+
+- 첫 토큰 `x_0`만 보고 `x_1`을 맞히는 자리는 `x_0+1`과 `x_0+2`가 반반이라 **정확도 상한이
+  104/112 = 0.9286**, 손실 하한이 `(1/7) ln 2 = 0.0990`입니다. 모델은 100스텝에 이 상한에 도달했고
+  결정적 6전이는 100%, 프롬프트 조건 완전 일치도 16/16입니다.
+- 최종 손실 0.1414가 하한 0.0990보다 높은 것은 첫 전이에서 모델이 한쪽에 확신을 줘 NLL이
+  `ln 2 = 0.6931`보다 커졌기 때문입니다(seed 0 0.7615, seed 1 1.0638).
+- 균등 기준선은 손실 `ln 8 = 2.0794`, 정확도 0.125입니다.
+
+### 2) KV Cache — 동치성과 연산량
+
+학습한 모델(seed 0)로 프롬프트 `[0, 1, 3, 4]` 뒤 32토큰을 탐욕 생성하며 **캐시(새 토큰만 계산)**와
+**매 스텝 전체 재계산**을 비교했습니다(3회 반복 중앙값).
+
+| 지표 | KV Cache | 전체 재계산 | 비율 |
+| --- | --- | --- | --- |
+| logits 최대 절대 차이 / 생성 토큰 | **6.22e-15** 이내 (32토큰 완전 일치) | 기준 | 동치 확인 |
+| 어텐션 점수 계산 횟수 (층×헤드×쌍) | 2,520 | 31,040 | **12.3×** |
+| 총 벽시계 시간 (32토큰) | 8.33 ms | 131.68 ms | **15.8×** |
+| 마지막 스텝(길이 36) 시간 | 0.316 ms | 8.960 ms | **28.4×** |
+| KV Cache 크기 (길이 35) | 1,120 실수 | — | — |
+
+- 캐시는 스텝마다 길이 n만큼(선형) 늘어 누적 O(T²), 재계산은 스텝마다 n(n+1)/2라 누적 O(T³)입니다.
+- 프리필(스텝 1)은 캐시 0.733 ms vs 재계산 0.684 ms로 비슷하고, 이득은 스텝 2부터 커집니다.
+
+### 3) 디코딩 샘플링 — Temperature / Top-k / Top-p
+
+고정 logits `[2.0, 1.5, 1.0, 0.5, 0.0, -0.5, -1.0, -1.5]`(기본 엔트로피 1.6104)에서:
+
+| T | 0.1 | 0.3 | 0.5 | 1.0 | 1.5 | 2.0 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 엔트로피 H | 0.041 | 0.597 | 1.038 | 1.610 | 1.832 | 1.930 |
+| max prob | 0.993 | 0.811 | 0.632 | 0.401 | 0.305 | 0.256 |
+
+| top-k | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 남긴 토큰 / 보존 질량 | 1 / 0.401 | 2 / 0.644 | 3 / 0.791 | 4 / 0.881 | 5 / 0.935 | 6 / 0.968 | 7 / 0.988 | 8 / 1.000 |
+
+| top-p | 0.3 | 0.5 | 0.7 | 0.8 | 0.9 | 0.95 | 0.99 | 1.0 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 남긴 토큰 / 보존 질량 | 1 / 0.401 | 2 / 0.644 | 3 / 0.791 | 4 / 0.881 | **5 / 0.935** | 6 / 0.968 | 8 / 1.000 | 8 / 1.000 |
+
+학습한 모델로 프롬프트 `[0, 1]` 뒤 6토큰을 전략별로 200번 생성(정답 연속 `[3, 4, 6, 7, 1, 2]`):
+
+| 전략 | 규칙 정확도(토큰) | 완전 일치율 | 고유 시퀀스(/200) | 기본 NLL | 평균 남은 토큰 |
+| --- | --- | --- | --- | --- | --- |
+| Greedy | 1.000 | 1.000 | 1 | 0.0073 | 1.00 |
+| T = 0.3 | 1.000 | 1.000 | 1 | 0.0073 | 8.00 |
+| T = 0.7 | 0.999 | 0.995 | 2 | 0.0107 | 8.00 |
+| T = 1.0 | 0.983 | 0.970 | 6 | 0.0378 | 8.00 |
+| T = 1.5 | 0.895 | 0.770 | 31 | 0.2973 | 8.00 |
+| T = 2.0 | 0.743 | 0.540 | 54 | 0.6789 | 8.00 |
+| Top-k = 3 | 0.995 | 0.985 | 3 | 0.0245 | 3.00 |
+| Top-p = 0.9 | 1.000 | 1.000 | 1 | 0.0073 | 1.00 |
+| Top-p = 0.5 | 1.000 | 1.000 | 1 | 0.0073 | 1.00 |
+
+- Temperature는 정확도와 다양성을 맞바꿉니다(T=1.0 완전 일치 97.0%, 고유 6/200 → T=2.0 54.0%, 고유 54/200).
+- 학습한 모델은 `p_max = 0.989`로 확신이 세서 top-p=0.9/0.5는 1개만 남겨 탐욕과 같아지고, top-k=3은
+  3개를 남겨 완전 일치 98.5%에 고유 3/200을 만듭니다(분포가 평평한 초기화 모델에서는 top-k=3이 3개,
+  top-p=0.9가 6개를 남김).
+
+![미니 GPT 학습과 KV Cache](day07/figures/day07_training_kvcache.png)
+
+![디코딩 샘플링](day07/figures/day07_sampling.png)
+
 ## 폴더 구조
 
 ```
@@ -384,19 +469,32 @@ GELU(exact)와 tanh 근사 GELU의 최대 오차는 **4.73e-4** (x=-2.70), RMS 2
 │   └── figures/
 │       ├── day05_scaled_dot_product.png
 │       └── day05_multihead_attention.png
-└── day06/
-    ├── transformer.py            # 활성화(ReLU·GELU·GELU_tanh·tanh)·FeedForward·TransformerBlock·TransformerStack
-    ├── experiment.py             # 잔차·Pre/Post-LN 초기화 기울기·학습 비교·FFN 활성화 실험, 결과 JSON 저장
+├── day06/
+│   ├── transformer.py            # 활성화(ReLU·GELU·GELU_tanh·tanh)·FeedForward·TransformerBlock·TransformerStack
+│   ├── experiment.py             # 잔차·Pre/Post-LN 초기화 기울기·학습 비교·FFN 활성화 실험, 결과 JSON 저장
+│   ├── plot_results.py           # 그림 생성(matplotlib, 선택)
+│   ├── test_transformer.py       # 활성화·도우미 단위 테스트
+│   ├── test_feedforward.py       # FeedForward 순전파·역전파 테스트
+│   ├── test_block.py             # TransformerBlock·TransformerStack 테스트
+│   ├── test_experiment.py        # 실험·데이터·저장 도우미 테스트 (day06 합계 71개)
+│   ├── NOTES.md                  # 수식 정리와 실험 해석
+│   ├── results/day06_results.json
+│   └── figures/
+│       ├── day06_residual_preln_postln.png
+│       └── day06_ffn_activations.png
+└── day07/
+    ├── decoder.py                # TokenEmbedding·LMHead·교차 엔트로피·KVCache·MiniGPT·greedy_decode
+    ├── sampling.py               # Temperature softmax·Top-k·Top-p·샘플링·엔트로피
+    ├── experiment.py             # 학습·KV Cache 비용·샘플링 실험, 결과 JSON 저장
     ├── plot_results.py           # 그림 생성(matplotlib, 선택)
-    ├── test_transformer.py       # 활성화·도우미 단위 테스트
-    ├── test_feedforward.py       # FeedForward 순전파·역전파 테스트
-    ├── test_block.py             # TransformerBlock·TransformerStack 테스트
-    ├── test_experiment.py        # 실험·데이터·저장 도우미 테스트 (day06 합계 71개)
+    ├── test_decoder.py           # 임베딩·LM Head·손실·MiniGPT 역전파·KV Cache 동치성 테스트
+    ├── test_sampling.py          # Temperature·Top-k·Top-p·샘플링·엔트로피 테스트
+    ├── test_experiment.py        # 문법·학습·KV 실험·샘플링 실험·저장 테스트 (day07 합계 47개)
     ├── NOTES.md                  # 수식 정리와 실험 해석
-    ├── results/day06_results.json
+    ├── results/day07_results.json
     └── figures/
-        ├── day06_residual_preln_postln.png
-        └── day06_ffn_activations.png
+        ├── day07_training_kvcache.png
+        └── day07_sampling.png
 ```
 
 각 Day 폴더는 같은 구성(구현 `.py`, 테스트, `NOTES.md`)을 따릅니다.
