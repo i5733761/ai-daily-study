@@ -46,6 +46,9 @@ python3 day06/experiment.py
 
 # Day 07 실습: 미니 Autoregressive Transformer(GPT) · KV Cache · 디코딩 샘플링
 python3 day07/experiment.py
+
+# Day 08 실습: 바이트 레벨 BPE 토크나이저 (학습·압축률·머지 동향·토큰 사용)
+python3 day08/experiment.py
 ```
 
 특정 Day만 실행하려면 해당 폴더를 지정합니다.
@@ -63,9 +66,11 @@ python3 -m pytest day06 -q
 python3 -m unittest discover -s day06 -t . -v
 python3 -m pytest day07 -q
 python3 -m unittest discover -s day07 -t . -v
+python3 -m pytest day08 -q
+python3 -m unittest discover -s day08 -t . -v
 ```
 
-Day 02~Day 07 그림을 다시 그리려면(선택):
+Day 02~Day 08 그림을 다시 그리려면(선택):
 
 ```bash
 python3 -m pip install matplotlib
@@ -81,6 +86,8 @@ python3 day06/experiment.py      # results/day06_results.json 갱신 (약 60~70�
 python3 day06/plot_results.py    # day06/figures/*.png 다시 생성
 python3 day07/experiment.py      # results/day07_results.json 갱신 (약 20초)
 python3 day07/plot_results.py    # day07/figures/*.png 다시 생성
+python3 day08/experiment.py      # results/day08_results.json 갱신 (약 2초)
+python3 day08/plot_results.py    # day08/figures/*.png 다시 생성
 ```
 
 ## 일별 학습 로그
@@ -94,8 +101,9 @@ python3 day07/plot_results.py    # day07/figures/*.png 다시 생성
 | 05 | 2026-12-18 | Scaled Dot-Product Attention과 Multi-Head Attention — 스케일·head·마스크 | [`day05/`](day05/) · [NOTES](day05/NOTES.md) | 98 passed |
 | 06 | 2026-12-19 | Transformer Block — 잔차 연결, Pre-LN vs Post-LN, FFN(ReLU vs GELU) | [`day06/`](day06/) · [NOTES](day06/NOTES.md) | 71 passed |
 | 07 | 2026-12-20 | 미니 Autoregressive Transformer(GPT) — KV Cache와 디코딩 샘플링(Temperature·Top-k·Top-p) | [`day07/`](day07/) · [NOTES](day07/NOTES.md) | 47 passed |
+| 08 | 2026-12-21 | 바이트 레벨 BPE 토크나이저 직접 구현 — 어휘 크기·압축률·한국어/영어 토큰 비용 | [`day08/`](day08/) · [NOTES](day08/NOTES.md) | 89 passed |
 
-전체 426개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
+전체 515개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
 
 ## 실험 결과 요약 (Day 02)
 
@@ -410,6 +418,56 @@ Adam `lr=0.02`, 배치 8, 300스텝, 시드 2개, 평가는 문법 16개 전체�
 
 ![디코딩 샘플링](day07/figures/day07_sampling.png)
 
+## 실험 결과 요약 (Day 08)
+
+말뭉치는 이 저장소 Day 01~07 `NOTES.md` 7개(69,117자 / 108,979바이트)를 이어 붙인 한·영·코드 혼합 문서입니다.
+줄 단위 시드 42 셔플로 90% 학습(98,241바이트) / 10% 평가(10,737바이트)로 나눴고,
+바이트 레벨 BPE를 머지 3,000개(어휘 256 → 3,256)까지 학습했습니다.
+
+### 1) 어휘 크기 vs 압축률 (평가 말뭉치)
+
+| 머지 | 어휘 | 평가 토큰 | 평가 B/T | 학습 B/T | 평가 tok/char | 한국어 tok/char | 영어 tok/char |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | 256 | 10,737 | 1.000 | 1.000 | 1.564 | 3.000 | 1.000 |
+| 100 | 356 | 7,429 | 1.445 | 1.451 | 1.082 | 2.004 | 0.954 |
+| 400 | 656 | 5,597 | 1.918 | 1.955 | 0.816 | 1.462 | 0.702 |
+| 800 | 1,056 | 4,570 | 2.349 | 2.391 | 0.666 | 1.230 | 0.536 |
+| 1,200 | 1,456 | 4,088 | 2.626 | 2.693 | 0.596 | 1.083 | 0.461 |
+| 2,000 | 2,256 | 3,618 | 2.968 | 3.082 | 0.527 | 0.950 | 0.397 |
+| **3,000** | **3,256** | **3,371** | **3.185** | **3.366** | **0.491** | **0.853** | **0.348** |
+
+- 학습 말뭉치 토큰 98,241 → 29,186(3.37배), 평가 토큰 10,737 → 3,371(3.19배).
+- 수익 체감: 0→800머지에서 평가 B/T +1.349(머지당 0.00169), 2,000→3,000머지에서 +0.217(머지당 0.000217, 약 1/7.8).
+- 학습-평가 갭 0.067(1,200머지) → 0.181(3,000머지).
+- 한국어는 같은 어휘에서도 영어보다 글자당 토큰이 2.45배 많습니다(0.853 vs 0.348).
+
+### 2) 기준선 비교
+
+| 토크나이저 | 어휘 | 평가 토큰 | B/T | OOV 토큰 | OOV 종류 | 왕복 일치 |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| 바이트 그대로 | 256 | 10,737 | 1.000 | 0 | 0% | 예 |
+| 문자 수준 | 670 | 6,863 | 1.564 | 3 (0.044%) | 3 (0.718%) | 아니오 |
+| 단어 수준 | 3,720 | 2,622 | 4.095 | 230 (8.772%) | 217 (23.899%) | — |
+| **바이트 레벨 BPE (머지 3,000)** | **3,256** | **3,371** | **3.185** | **0** | **0%** | **예** |
+
+- 단어 수준은 B/T가 가장 높지만 OOV 토큰 8.77%(한국어 단어 17.82% vs 영어 단어 5.70%)가 `<unk>`입니다.
+- BPE는 어휘가 더 작으면서 OOV 0개·왕복 100%를 유지합니다.
+
+### 3) 머지 동향과 토큰 사용
+
+- 머지 빈도: 1번째 2,310 → 50번째 184 → 400번째 34 → 1,200번째 9 → 3,000번째 2.
+- 가장 긴 토큰: ` 라이브러리만`(19바이트, 머지 1,441), ` TransformerStack`(17바이트, 1,805).
+- 머지 성격: 완성 한글 1,450 (48.3%) · 비ASCII 바이트·조각 564 (18.8%) · ASCII 글자·숫자 872 (29.1%) · 공백·기호 114 (3.8%).
+  초반 1–100머지는 비ASCII 조각 57%이고, 후반 1,501–3,000머지는 완성 한글 53.4%·ASCII 단어 29.3%입니다.
+- 평가 3,371토큰 중 쓰인 토큰 종류는 1,016개(어휘의 31.2%)뿐이고, 상위 100개가 55.8%·상위 500개가 84.7%를 덮습니다(Zipf 기울기 -0.877).
+- 어휘의 10.3%는 10바이트 이상 토큰이지만 실제 사용량의 4.5%만 차지합니다.
+- 처음 보는 조각은 2.378 vs 1.086 토큰/조각, 처음 보는 한국어 단어는 3.085 vs 1.787 토큰/단어,
+  처음 보는 영어 단어는 2.667 vs 1.121 토큰/단어가 듭니다. 한국어 단어 종류의 17.6%가 처음 보는 단어인데 한국어 토큰의 26.9%를 차지합니다.
+
+![바이트 레벨 BPE 압축률](day08/figures/day08_bpe_compression.png)
+
+![BPE 토큰 사용 분석](day08/figures/day08_bpe_analysis.png)
+
 ## 폴더 구조
 
 ```
@@ -482,7 +540,7 @@ Adam `lr=0.02`, 배치 8, 300스텝, 시드 2개, 평가는 문법 16개 전체�
 │   └── figures/
 │       ├── day06_residual_preln_postln.png
 │       └── day06_ffn_activations.png
-└── day07/
+├── day07/
     ├── decoder.py                # TokenEmbedding·LMHead·교차 엔트로피·KVCache·MiniGPT·greedy_decode
     ├── sampling.py               # Temperature softmax·Top-k·Top-p·샘플링·엔트로피
     ├── experiment.py             # 학습·KV Cache 비용·샘플링 실험, 결과 JSON 저장
@@ -495,6 +553,19 @@ Adam `lr=0.02`, 배치 8, 300스텝, 시드 2개, 평가는 문법 16개 전체�
     └── figures/
         ├── day07_training_kvcache.png
         └── day07_sampling.png
+└── day08/
+    ├── bpe.py                    # 사전 토큰화·BPETokenizer·train_bpe·바이트-유니코드 표
+    ├── baselines.py              # CharTokenizer·WordTokenizer 기준선
+    ├── experiment.py             # 어휘 격자·기준선·머지 동향·토큰 사용 실험, 결과 JSON 저장
+    ├── plot_results.py           # 그림 생성(matplotlib, 선택)
+    ├── test_bpe.py               # 사전 토큰화·학습·인코딩·스냅샷·예외 테스트
+    ├── test_baselines.py         # 문자 수준·단어 수준 기준선 테스트
+    ├── test_experiment.py        # 분할·어휘 격자·기준선·머지·사용·저장 테스트 (day08 합계 89개)
+    ├── NOTES.md                  # 수식 정리와 실험 해석
+    ├── results/day08_results.json
+    └── figures/
+        ├── day08_bpe_compression.png
+        └── day08_bpe_analysis.png
 ```
 
 각 Day 폴더는 같은 구성(구현 `.py`, 테스트, `NOTES.md`)을 따릅니다.
