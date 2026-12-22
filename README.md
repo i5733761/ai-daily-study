@@ -49,6 +49,9 @@ python3 day07/experiment.py
 
 # Day 08 실습: 바이트 레벨 BPE 토크나이저 (학습·압축률·머지 동향·토큰 사용)
 python3 day08/experiment.py
+
+# Day 09 실습: 위치 인코딩 — Sinusoidal PE vs RoPE (주파수 스펙트럼·이동 불변성·상대 오프셋 외삽)
+python3 day09/experiment.py
 ```
 
 특정 Day만 실행하려면 해당 폴더를 지정합니다.
@@ -68,9 +71,11 @@ python3 -m pytest day07 -q
 python3 -m unittest discover -s day07 -t . -v
 python3 -m pytest day08 -q
 python3 -m unittest discover -s day08 -t . -v
+python3 -m pytest day09 -q
+python3 -m unittest discover -s day09 -t . -v
 ```
 
-Day 02~Day 08 그림을 다시 그리려면(선택):
+Day 02~Day 09 그림을 다시 그리려면(선택):
 
 ```bash
 python3 -m pip install matplotlib
@@ -88,6 +93,8 @@ python3 day07/experiment.py      # results/day07_results.json 갱신 (약 20초)
 python3 day07/plot_results.py    # day07/figures/*.png 다시 생성
 python3 day08/experiment.py      # results/day08_results.json 갱신 (약 2초)
 python3 day08/plot_results.py    # day08/figures/*.png 다시 생성
+python3 day09/experiment.py      # results/day09_results.json 갱신 (약 8초)
+python3 day09/plot_results.py    # day09/figures/*.png 다시 생성
 ```
 
 ## 일별 학습 로그
@@ -102,8 +109,9 @@ python3 day08/plot_results.py    # day08/figures/*.png 다시 생성
 | 06 | 2026-12-19 | Transformer Block — 잔차 연결, Pre-LN vs Post-LN, FFN(ReLU vs GELU) | [`day06/`](day06/) · [NOTES](day06/NOTES.md) | 71 passed |
 | 07 | 2026-12-20 | 미니 Autoregressive Transformer(GPT) — KV Cache와 디코딩 샘플링(Temperature·Top-k·Top-p) | [`day07/`](day07/) · [NOTES](day07/NOTES.md) | 47 passed |
 | 08 | 2026-12-21 | 바이트 레벨 BPE 토크나이저 직접 구현 — 어휘 크기·압축률·한국어/영어 토큰 비용 | [`day08/`](day08/) · [NOTES](day08/NOTES.md) | 89 passed |
+| 09 | 2026-12-22 | 위치 인코딩 — Sinusoidal PE vs RoPE: 주파수 스펙트럼·이동 불변성·상대 오프셋 외삽 | [`day09/`](day09/) · [NOTES](day09/NOTES.md) | 78 passed |
 
-전체 515개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
+전체 593개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
 
 ## 실험 결과 요약 (Day 02)
 
@@ -468,6 +476,61 @@ Adam `lr=0.02`, 배치 8, 300스텝, 시드 2개, 평가는 문법 16개 전체�
 
 ![BPE 토큰 사용 분석](day08/figures/day08_bpe_analysis.png)
 
+## 실험 결과 요약 (Day 09)
+
+위치 인코딩 두 가지 — Sinusoidal PE(Vaswani et al., 2017)와 RoPE(Su et al., 2021) — 를 표준 라이브러리로
+직접 구현하고 `d_model=64`, `base=10000`에서 구조를 쟀습니다. 실험 3은 내용 없이 위치만 가진 단일
+attention head로 "질의 i가 키 i−2를 보도록" 길이 8만 학습해 길이 16/24/32로 외삽했습니다(시드 3개, d_model=16).
+
+### 1) Sinusoidal PE — 주파수 스펙트럼과 상대 내적
+
+- 차원 쌍 32개의 파장(주기)은 6.28칸(i=0)에서 47,117칸(i=31)까지. 파장 ≤ 256칸은 13/32쌍.
+- `PE(p)·PE(p+delta) = Σ cos(delta·theta_i)` 항등식 최대 오차 4.44e-13. 코사인 유사도는 delta 1에서 0.9662,
+  delta 64에서 0.4346, delta 128에서 0.2839 (이론=측정).
+- 위치 0..255 서로 다른 쌍의 최대 코사인 유사도 0.9662(delta 1), 최소 유클리드 거리 1.4719 (위치 벡터 노름 √32 = 5.6569).
+
+### 2) RoPE — 이동 불변성과 장기 감쇠
+
+| 검증 | 결과 |
+| --- | --- |
+| 노름 보존 / 역회전 (64샘플) | 최대 오차 1.40e-14 / 0.0 |
+| 회전 내적 vs 닫힌 공식 `q·R(m−n)k` (64시도) | 최대 오차 1.69e-13 |
+
+- 같은 delta = 4를 절대 위치 s = 0, 7, 50, 300, 1500으로 옮겨도: RoPE 점수 12.6481 일정(범위 1.78e-14),
+  sinusoidal 덧셈 점수는 34.59~47.92로 흔들림(범위 13.33). PE·PE 항만은 23.9344 일정(범위 2.84e-14) —
+  흔들림은 내용과의 교차항 `q·PE(n) + PE(m)·k` 때문입니다.
+- 장기 감쇠(q와 delta칸 회전한 q의 코사인 유사도, 무작위 q 128개 평균):
+
+| delta | 1 | 16 | 64 | 128 | 256 | \|S\|<0.1 처음 |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| base 500 | 0.9538 | 0.4304 | 0.2352 | 0.0188 | −0.0556 | 128 |
+| base 10,000 | 0.9662 | 0.6054 | 0.4346 | 0.2839 | 0.3537 | 256 안에 없음 |
+| base 100,000 | 0.9712 | 0.6723 | 0.5801 | 0.5203 | 0.4048 | 256 안에 없음 |
+
+- sinusoidal PE의 위치 간 코사인 유사도와 RoPE 자기 유사도 이론 곡선은 같은 함수입니다(최대차 0).
+
+### 3) 상대 오프셋 attention — 길이 8 학습 → 16/24/32 외삽
+
+균일 attention CE 기준선: 길이 8에서 1.6519, 32에서 2.6955. (CE / 정확도, 시드 3개 평균, offset=2)
+
+| 방식 | 파라미터 | 길이 8 (학습) | 길이 16 | 길이 24 | 길이 32 |
+| --- | ---: | --- | --- | --- | --- |
+| 위치 없음 (`none`) | 32 | 1.652 / 0.167 | 2.141 / 0.071 | 2.459 / 0.045 | 2.695 / 0.033 |
+| 학습 절대 위치 (`learned_absolute`) | 256 | **3.40e-5 / 1.000** | — | — | — |
+| Sinusoidal (전차원 투영) | 512 | 8.31e-5 / 1.000 | 2.745 / 0.643 | 7.186 / 0.409 | 6.766 / 0.411 |
+| Sinusoidal (쌍별 2×2 블록) | 64 | 5.18e-4 / 1.000 | 0.202 / 0.905 | 0.129 / 0.939 | 0.096 / 0.956 |
+| **RoPE** | **32** | 6.05e-4 / 1.000 | **8.77e-4 / 1.000** | **9.96e-4 / 1.000** | **1.11e-3 / 1.000** |
+
+- 길이 8에서는 `none`을 뺀 네 방식 모두 정확도 1.000. `learned_absolute`는 길이 8 밖의 위치 표가 없어 외삽이 안 됩니다.
+- 길이 32에서 RoPE만 세 시드 모두 정확도 1.000(CE 0.0011), 쌍별 블록 sinusoidal은 0.956, 전차원 sinusoidal은
+  0.411로 무너집니다(CE 6.766 — 균일 기준선 2.695보다도 나쁨).
+- 길이 32 seed 0의 점수 커널: RoPE는 모든 delta에서 min = max(표준편차 0.00, delta 2 봉우리 44.43),
+  전차원 sinusoidal은 delta 2 평균 25.97이지만 절대 위치에 따라 최소 −21.9 ~ 최대 123.9(표준편차 37.9)로 출렁입니다.
+
+![Sinusoidal PE와 RoPE 성질](day09/figures/day09_sinusoidal_rope_properties.png)
+
+![상대 오프셋 attention 외삽](day09/figures/day09_offset_attention.png)
+
 ## 폴더 구조
 
 ```
@@ -553,7 +616,7 @@ Adam `lr=0.02`, 배치 8, 300스텝, 시드 2개, 평가는 문법 16개 전체�
     └── figures/
         ├── day07_training_kvcache.png
         └── day07_sampling.png
-└── day08/
+├── day08/
     ├── bpe.py                    # 사전 토큰화·BPETokenizer·train_bpe·바이트-유니코드 표
     ├── baselines.py              # CharTokenizer·WordTokenizer 기준선
     ├── experiment.py             # 어휘 격자·기준선·머지 동향·토큰 사용 실험, 결과 JSON 저장
@@ -566,6 +629,19 @@ Adam `lr=0.02`, 배치 8, 300스텝, 시드 2개, 평가는 문법 16개 전체�
     └── figures/
         ├── day08_bpe_compression.png
         └── day08_bpe_analysis.png
+└── day09/
+    ├── positional.py             # sinusoidal PE(각속도·파장·인코딩·상대 내적)·RoPE(회전·역회전·닫힌 공식·자기 유사도)
+    ├── probe.py                  # 위치 전용 attention head(5가지 인코딩)·Adam·score_kernel·train_head
+    ├── experiment.py             # sinusoidal 구조·RoPE 성질·상대 오프셋 외삽 실험, 결과 JSON 저장
+    ├── plot_results.py           # 그림 생성(matplotlib, 선택)
+    ├── test_positional.py        # sinusoidal PE·RoPE 회전·공식·이동 불변성 테스트
+    ├── test_probe.py             # head 구조·수치 미분 대조·Adam·커널 진단 테스트
+    ├── test_experiment.py        # 실험 도우미·세 실험 함수·저장 테스트 (day09 합계 78개)
+    ├── NOTES.md                  # 수식 정리와 실험 해석
+    ├── results/day09_results.json
+    └── figures/
+        ├── day09_sinusoidal_rope_properties.png
+        └── day09_offset_attention.png
 ```
 
 각 Day 폴더는 같은 구성(구현 `.py`, 테스트, `NOTES.md`)을 따릅니다.
