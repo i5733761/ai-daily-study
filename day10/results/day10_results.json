@@ -1,0 +1,1730 @@
+{
+  "title": "Day 10 — Grouped-Query Attention (GQA) & Multi-Query Attention (MQA)",
+  "structure_experiment": {
+    "description": "MHA/GQA/MQA parameter counts and exact equivalence to a replicated-KV MHA",
+    "config": {
+      "d_model": 32,
+      "num_heads": 8,
+      "d_k": 4,
+      "kv_values": [
+        8,
+        4,
+        2,
+        1
+      ],
+      "bias": true,
+      "n_tokens": 5,
+      "seed": 11
+    },
+    "rows": [
+      {
+        "kind": "MHA",
+        "num_kv_heads": 8,
+        "group_size": 1,
+        "d_k": 4,
+        "d_model": 32,
+        "num_heads": 8,
+        "num_parameters": 4224,
+        "q_projection_parameters": 1056,
+        "k_projection_parameters": 1056,
+        "v_projection_parameters": 1056,
+        "o_projection_parameters": 1056,
+        "num_kv_parameters": 2112,
+        "param_ratio_vs_mha": 1.0,
+        "kv_param_ratio_vs_mha": 1.0,
+        "kv_cache_ratio_vs_mha": 1.0,
+        "theoretical_param_ratio": 1.0
+      },
+      {
+        "kind": "GQA",
+        "num_kv_heads": 4,
+        "group_size": 2,
+        "d_k": 4,
+        "d_model": 32,
+        "num_heads": 8,
+        "num_parameters": 3168,
+        "q_projection_parameters": 1056,
+        "k_projection_parameters": 528,
+        "v_projection_parameters": 528,
+        "o_projection_parameters": 1056,
+        "num_kv_parameters": 1056,
+        "param_ratio_vs_mha": 0.75,
+        "kv_param_ratio_vs_mha": 0.5,
+        "kv_cache_ratio_vs_mha": 0.5,
+        "theoretical_param_ratio": 0.75
+      },
+      {
+        "kind": "GQA",
+        "num_kv_heads": 2,
+        "group_size": 4,
+        "d_k": 4,
+        "d_model": 32,
+        "num_heads": 8,
+        "num_parameters": 2640,
+        "q_projection_parameters": 1056,
+        "k_projection_parameters": 264,
+        "v_projection_parameters": 264,
+        "o_projection_parameters": 1056,
+        "num_kv_parameters": 528,
+        "param_ratio_vs_mha": 0.625,
+        "kv_param_ratio_vs_mha": 0.25,
+        "kv_cache_ratio_vs_mha": 0.25,
+        "theoretical_param_ratio": 0.625
+      },
+      {
+        "kind": "MQA",
+        "num_kv_heads": 1,
+        "group_size": 8,
+        "d_k": 4,
+        "d_model": 32,
+        "num_heads": 8,
+        "num_parameters": 2376,
+        "q_projection_parameters": 1056,
+        "k_projection_parameters": 132,
+        "v_projection_parameters": 132,
+        "o_projection_parameters": 1056,
+        "num_kv_parameters": 264,
+        "param_ratio_vs_mha": 0.5625,
+        "kv_param_ratio_vs_mha": 0.125,
+        "kv_cache_ratio_vs_mha": 0.125,
+        "theoretical_param_ratio": 0.5625
+      }
+    ],
+    "equivalence": [
+      {
+        "num_kv_heads": 4,
+        "group_size": 2,
+        "output_max_diff": 0.0,
+        "weights_max_diff": 0.0,
+        "dX_max_diff": 1e-15,
+        "grad_W_k_vs_group_sum_max_diff": 4e-15,
+        "grad_W_v_vs_group_sum_max_diff": 1e-15
+      },
+      {
+        "num_kv_heads": 2,
+        "group_size": 4,
+        "output_max_diff": 0.0,
+        "weights_max_diff": 0.0,
+        "dX_max_diff": 1e-15,
+        "grad_W_k_vs_group_sum_max_diff": 2e-15,
+        "grad_W_v_vs_group_sum_max_diff": 2e-15
+      },
+      {
+        "num_kv_heads": 1,
+        "group_size": 8,
+        "output_max_diff": 0.0,
+        "weights_max_diff": 0.0,
+        "dX_max_diff": 1e-15,
+        "grad_W_k_vs_group_sum_max_diff": 2e-15,
+        "grad_W_v_vs_group_sum_max_diff": 2e-15
+      }
+    ]
+  },
+  "cache_experiment": {
+    "description": "KV cache size arithmetic for GQA/MQA (formula-based, not GPU-measured)",
+    "config": {
+      "head_dim": 128,
+      "dtype_bytes": 2,
+      "grid_layers": 32,
+      "note": "산술 계산이다. 실제 런타임 오버헤드·할당자 단편화는 포함하지 않는다."
+    },
+    "llm_configs": [
+      {
+        "name": "7B급 MHA (H=32, KV=32)",
+        "num_heads": 32,
+        "num_kv_heads": 32,
+        "head_dim": 128,
+        "num_layers": 32,
+        "seq_len": 4096,
+        "dtype_bytes": 2,
+        "batch_size": 1,
+        "kv_cache_bytes_per_token": 524288,
+        "kv_cache_kib_per_token": 512.0,
+        "kv_cache_bytes_total": 2147483648,
+        "kv_cache_gib_total": 2.0,
+        "kv_read_bytes_per_token_all_layers": 524288,
+        "kv_read_ratio_vs_same_kind_mha": 1.0,
+        "formula_check_scalars": 1073741824,
+        "formula_check_bytes": 2147483648
+      },
+      {
+        "name": "7B급 GQA (H=32, KV=8)",
+        "num_heads": 32,
+        "num_kv_heads": 8,
+        "head_dim": 128,
+        "num_layers": 32,
+        "seq_len": 4096,
+        "dtype_bytes": 2,
+        "batch_size": 1,
+        "kv_cache_bytes_per_token": 131072,
+        "kv_cache_kib_per_token": 128.0,
+        "kv_cache_bytes_total": 536870912,
+        "kv_cache_gib_total": 0.5,
+        "kv_read_bytes_per_token_all_layers": 131072,
+        "kv_read_ratio_vs_same_kind_mha": 0.25,
+        "formula_check_scalars": 268435456,
+        "formula_check_bytes": 536870912
+      },
+      {
+        "name": "7B급 MQA (H=32, KV=1)",
+        "num_heads": 32,
+        "num_kv_heads": 1,
+        "head_dim": 128,
+        "num_layers": 32,
+        "seq_len": 4096,
+        "dtype_bytes": 2,
+        "batch_size": 1,
+        "kv_cache_bytes_per_token": 16384,
+        "kv_cache_kib_per_token": 16.0,
+        "kv_cache_bytes_total": 67108864,
+        "kv_cache_gib_total": 0.0625,
+        "kv_read_bytes_per_token_all_layers": 16384,
+        "kv_read_ratio_vs_same_kind_mha": 0.03125,
+        "formula_check_scalars": 33554432,
+        "formula_check_bytes": 67108864
+      },
+      {
+        "name": "8B급 GQA (H=32, KV=8, ctx 8192)",
+        "num_heads": 32,
+        "num_kv_heads": 8,
+        "head_dim": 128,
+        "num_layers": 32,
+        "seq_len": 8192,
+        "dtype_bytes": 2,
+        "batch_size": 1,
+        "kv_cache_bytes_per_token": 131072,
+        "kv_cache_kib_per_token": 128.0,
+        "kv_cache_bytes_total": 1073741824,
+        "kv_cache_gib_total": 1.0,
+        "kv_read_bytes_per_token_all_layers": 131072,
+        "kv_read_ratio_vs_same_kind_mha": 0.25,
+        "formula_check_scalars": 536870912,
+        "formula_check_bytes": 1073741824
+      },
+      {
+        "name": "70B급 GQA (H=64, KV=8, 80층, ctx 4096)",
+        "num_heads": 64,
+        "num_kv_heads": 8,
+        "head_dim": 128,
+        "num_layers": 80,
+        "seq_len": 4096,
+        "dtype_bytes": 2,
+        "batch_size": 1,
+        "kv_cache_bytes_per_token": 327680,
+        "kv_cache_kib_per_token": 320.0,
+        "kv_cache_bytes_total": 1342177280,
+        "kv_cache_gib_total": 1.25,
+        "kv_read_bytes_per_token_all_layers": 327680,
+        "kv_read_ratio_vs_same_kind_mha": 0.125,
+        "formula_check_scalars": 671088640,
+        "formula_check_bytes": 1342177280
+      }
+    ],
+    "context_grid": {
+      "seq_lens": [
+        512,
+        1024,
+        2048,
+        4096,
+        8192,
+        16384
+      ],
+      "kv_heads": [
+        32,
+        16,
+        8,
+        4,
+        1
+      ],
+      "num_layers": 32,
+      "head_dim": 128,
+      "dtype_bytes": 2,
+      "gib": {
+        "32": [
+          0.25,
+          0.5,
+          1.0,
+          2.0,
+          4.0,
+          8.0
+        ],
+        "16": [
+          0.125,
+          0.25,
+          0.5,
+          1.0,
+          2.0,
+          4.0
+        ],
+        "8": [
+          0.0625,
+          0.125,
+          0.25,
+          0.5,
+          1.0,
+          2.0
+        ],
+        "4": [
+          0.03125,
+          0.0625,
+          0.125,
+          0.25,
+          0.5,
+          1.0
+        ],
+        "1": [
+          0.0078125,
+          0.015625,
+          0.03125,
+          0.0625,
+          0.125,
+          0.25
+        ]
+      }
+    },
+    "toy_cache_verification": [
+      {
+        "num_kv_heads": 8,
+        "kind": "MHA",
+        "cache_scalars": 512,
+        "expected_scalars": 512,
+        "cache_bytes_fp16": 1024,
+        "expected_bytes_fp16": 1024,
+        "matches_formula": true,
+        "ratio_vs_mha": 1.0
+      },
+      {
+        "num_kv_heads": 4,
+        "kind": "GQA",
+        "cache_scalars": 256,
+        "expected_scalars": 256,
+        "cache_bytes_fp16": 512,
+        "expected_bytes_fp16": 512,
+        "matches_formula": true,
+        "ratio_vs_mha": 0.5
+      },
+      {
+        "num_kv_heads": 2,
+        "kind": "GQA",
+        "cache_scalars": 128,
+        "expected_scalars": 128,
+        "cache_bytes_fp16": 256,
+        "expected_bytes_fp16": 256,
+        "matches_formula": true,
+        "ratio_vs_mha": 0.25
+      },
+      {
+        "num_kv_heads": 1,
+        "kind": "MQA",
+        "cache_scalars": 64,
+        "expected_scalars": 64,
+        "cache_bytes_fp16": 128,
+        "expected_bytes_fp16": 128,
+        "matches_formula": true,
+        "ratio_vs_mha": 0.125
+      }
+    ]
+  },
+  "decode_cost_experiment": {
+    "description": "Per-token decode arithmetic (unchanged score work, reduced KV reads) and Python timing",
+    "config": {
+      "arithmetic": {
+        "d_model": 4096,
+        "num_heads": 32,
+        "head_dim": 128,
+        "ctx": 4096,
+        "kv_values": [
+          32,
+          8,
+          4,
+          1
+        ]
+      },
+      "timing": {
+        "d_model": 64,
+        "num_heads": 8,
+        "kv_values": [
+          8,
+          4,
+          1
+        ],
+        "ctx": 128,
+        "steps": 32,
+        "repeats": 3,
+        "seed": 0
+      }
+    },
+    "arithmetic_rows": [
+      {
+        "num_kv_heads": 32,
+        "kind": "MHA",
+        "kv_read_scalars_per_token_per_layer": 33554432,
+        "kv_read_ratio_vs_mha": 1.0,
+        "score_scalars_per_token_per_layer": 33554432,
+        "score_ratio_vs_mha": 1.0,
+        "q_projection_scalars": 33554432,
+        "kv_projection_scalars": 33554432,
+        "o_projection_scalars": 33554432,
+        "total_scalars_per_token_per_layer": 134217728,
+        "total_ratio_vs_mha": 1.0,
+        "savings_vs_mha_pct": 0.0
+      },
+      {
+        "num_kv_heads": 8,
+        "kind": "GQA",
+        "kv_read_scalars_per_token_per_layer": 8388608,
+        "kv_read_ratio_vs_mha": 0.25,
+        "score_scalars_per_token_per_layer": 33554432,
+        "score_ratio_vs_mha": 1.0,
+        "q_projection_scalars": 33554432,
+        "kv_projection_scalars": 8388608,
+        "o_projection_scalars": 33554432,
+        "total_scalars_per_token_per_layer": 109051904,
+        "total_ratio_vs_mha": 0.8125,
+        "savings_vs_mha_pct": 18.75
+      },
+      {
+        "num_kv_heads": 4,
+        "kind": "GQA",
+        "kv_read_scalars_per_token_per_layer": 4194304,
+        "kv_read_ratio_vs_mha": 0.125,
+        "score_scalars_per_token_per_layer": 33554432,
+        "score_ratio_vs_mha": 1.0,
+        "q_projection_scalars": 33554432,
+        "kv_projection_scalars": 4194304,
+        "o_projection_scalars": 33554432,
+        "total_scalars_per_token_per_layer": 104857600,
+        "total_ratio_vs_mha": 0.78125,
+        "savings_vs_mha_pct": 21.875
+      },
+      {
+        "num_kv_heads": 1,
+        "kind": "MQA",
+        "kv_read_scalars_per_token_per_layer": 1048576,
+        "kv_read_ratio_vs_mha": 0.03125,
+        "score_scalars_per_token_per_layer": 33554432,
+        "score_ratio_vs_mha": 1.0,
+        "q_projection_scalars": 33554432,
+        "kv_projection_scalars": 1048576,
+        "o_projection_scalars": 33554432,
+        "total_scalars_per_token_per_layer": 101711872,
+        "total_ratio_vs_mha": 0.757812,
+        "savings_vs_mha_pct": 24.2188
+      }
+    ],
+    "timing_rows": [
+      {
+        "num_kv_heads": 8,
+        "kind": "MHA",
+        "median_ms": 202.541,
+        "min_ms": 199.815,
+        "max_ms": 207.863,
+        "runs_ms": [
+          207.863,
+          202.541,
+          199.815
+        ],
+        "total_tokens": 160,
+        "ms_per_token": 1.26588,
+        "cache_scalars_end": 20480,
+        "speedup_vs_mha": 1.0
+      },
+      {
+        "num_kv_heads": 4,
+        "kind": "GQA",
+        "median_ms": 181.759,
+        "min_ms": 175.242,
+        "max_ms": 182.817,
+        "runs_ms": [
+          175.242,
+          181.759,
+          182.817
+        ],
+        "total_tokens": 160,
+        "ms_per_token": 1.13599,
+        "cache_scalars_end": 10240,
+        "speedup_vs_mha": 1.11434
+      },
+      {
+        "num_kv_heads": 1,
+        "kind": "MQA",
+        "median_ms": 159.405,
+        "min_ms": 158.697,
+        "max_ms": 160.188,
+        "runs_ms": [
+          158.697,
+          160.188,
+          159.405
+        ],
+        "total_tokens": 160,
+        "ms_per_token": 0.996283,
+        "cache_scalars_end": 2560,
+        "speedup_vs_mha": 1.2706
+      }
+    ]
+  },
+  "quality_experiment": {
+    "description": "Dual lookup task: MHA vs GQA vs MQA from scratch, and MHA->GQA/MQA mean-pool uptraining",
+    "config": {
+      "lookup_n": 4,
+      "lookup_content": 4,
+      "d_model": 8,
+      "steps": 400,
+      "batch_size": 16,
+      "learning_rate": 0.02,
+      "eval_every": 50,
+      "eval_n": 64,
+      "eval_seed": 2026,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "baseline_mse": 1.00997
+    },
+    "value_dimension_floor": {
+      "definition": "단일 attention 층 출력 Y_hat의 행 공간은 KV 값 공간(G*d_k 차원) 안에 있다",
+      "rank_floors_mse": {
+        "1": 0.466109,
+        "2": 0.175989,
+        "3": 0.0545636,
+        "4": 0.0
+      },
+      "target_rank_min": 4,
+      "target_rank_max": 4
+    },
+    "from_scratch": [
+      {
+        "name": "mha_h4",
+        "label": "MHA (H=4, KV=4)",
+        "num_heads": 4,
+        "num_kv_heads": 4,
+        "d_k": 2,
+        "group_size": 1,
+        "value_dim": 8,
+        "num_parameters": 288,
+        "final_mse_mean": 0.00045615,
+        "final_mse_std": 0.000167173,
+        "seed_final_mse": [
+          0.000384109,
+          0.000687178,
+          0.000297163
+        ],
+        "record_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300,
+          350,
+          400
+        ],
+        "mean_curve": [
+          1.17307,
+          0.647165,
+          0.32468,
+          0.134529,
+          0.0492465,
+          0.00193392,
+          0.000858878,
+          0.00061549,
+          0.00045615
+        ],
+        "std_curve": [
+          0.0870105,
+          0.00831042,
+          0.0779324,
+          0.00828854,
+          0.0522223,
+          0.00114521,
+          0.000408329,
+          0.000290365,
+          0.000167173
+        ],
+        "runs": [
+          {
+            "seed": 0,
+            "record_steps": [
+              0,
+              50,
+              100,
+              150,
+              200,
+              250,
+              300,
+              350,
+              400
+            ],
+            "eval_mse": [
+              1.23253,
+              0.650713,
+              0.433078,
+              0.14586,
+              0.0197303,
+              0.00124986,
+              0.000609238,
+              0.000449282,
+              0.000384109
+            ]
+          },
+          {
+            "seed": 1,
+            "record_steps": [
+              0,
+              50,
+              100,
+              150,
+              200,
+              250,
+              300,
+              350,
+              400
+            ],
+            "eval_mse": [
+              1.05004,
+              0.655095,
+              0.253231,
+              0.131464,
+              0.122633,
+              0.00354728,
+              0.00143465,
+              0.00102378,
+              0.000687178
+            ]
+          },
+          {
+            "seed": 2,
+            "record_steps": [
+              0,
+              50,
+              100,
+              150,
+              200,
+              250,
+              300,
+              350,
+              400
+            ],
+            "eval_mse": [
+              1.23663,
+              0.635688,
+              0.287731,
+              0.126263,
+              0.00537572,
+              0.0010046,
+              0.000532745,
+              0.000373402,
+              0.000297163
+            ]
+          }
+        ]
+      },
+      {
+        "name": "gqa_h4_g2",
+        "label": "GQA (H=4, KV=2)",
+        "num_heads": 4,
+        "num_kv_heads": 2,
+        "d_k": 2,
+        "group_size": 2,
+        "value_dim": 4,
+        "num_parameters": 216,
+        "final_mse_mean": 0.00020769,
+        "final_mse_std": 3.20107e-05,
+        "seed_final_mse": [
+          0.00021092,
+          0.00016697,
+          0.00024518
+        ],
+        "record_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300,
+          350,
+          400
+        ],
+        "mean_curve": [
+          1.25844,
+          0.723684,
+          0.388019,
+          0.0152404,
+          0.000951658,
+          0.000530353,
+          0.000345193,
+          0.000270279,
+          0.00020769
+        ],
+        "std_curve": [
+          0.024415,
+          0.0373249,
+          0.0780885,
+          0.014214,
+          0.000370969,
+          0.000157925,
+          7.88391e-05,
+          4.92577e-05,
+          3.20107e-05
+        ],
+        "runs": [
+          {
+            "seed": 0,
+            "record_steps": [
+              0,
+              50,
+              100,
+              150,
+              200,
+              250,
+              300,
+              350,
+              400
+            ],
+            "eval_mse": [
+              1.22579,
+              0.698733,
+              0.278569,
+              0.00299184,
+              0.000690861,
+              0.000463594,
+              0.000336249,
+              0.00027889,
+              0.00021092
+            ]
+          },
+          {
+            "seed": 1,
+            "record_steps": [
+              0,
+              50,
+              100,
+              150,
+              200,
+              250,
+              300,
+              350,
+              400
+            ],
+            "eval_mse": [
+              1.26503,
+              0.695875,
+              0.430008,
+              0.00756123,
+              0.000687828,
+              0.000379158,
+              0.000253418,
+              0.000206108,
+              0.00016697
+            ]
+          },
+          {
+            "seed": 2,
+            "record_steps": [
+              0,
+              50,
+              100,
+              150,
+              200,
+              250,
+              300,
+              350,
+              400
+            ],
+            "eval_mse": [
+              1.2845,
+              0.776444,
+              0.45548,
+              0.0351681,
+              0.00147629,
+              0.000748308,
+              0.000445911,
+              0.000325839,
+              0.00024518
+            ]
+          }
+        ]
+      },
+      {
+        "name": "mqa_h4_g1",
+        "label": "MQA (H=4, KV=1, d_k=2)",
+        "num_heads": 4,
+        "num_kv_heads": 1,
+        "d_k": 2,
+        "group_size": 4,
+        "value_dim": 2,
+        "num_parameters": 180,
+        "final_mse_mean": 0.534212,
+        "final_mse_std": 0.0588693,
+        "seed_final_mse": [
+          0.479722,
+          0.506945,
+          0.615969
+        ],
+        "record_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300,
+          350,
+          400
+        ],
+        "mean_curve": [
+          1.55553,
+          0.859603,
+          0.707216,
+          0.584916,
+          0.570092,
+          0.537155,
+          0.53639,
+          0.533078,
+          0.534212
+        ],
+        "std_curve": [
+          0.204645,
+          0.0147682,
+          0.072178,
+          0.0531584,
+          0.0450203,
+          0.0577049,
+          0.0588274,
+          0.0635943,
+          0.0588693
+        ],
+        "runs": [
+          {
+            "seed": 0,
+            "record_steps": [
+              0,
+              50,
+              100,
+              150,
+              200,
+              250,
+              300,
+              350,
+              400
+            ],
+            "eval_mse": [
+              1.79875,
+              0.875076,
+              0.799805,
+              0.613782,
+              0.56912,
+              0.484394,
+              0.486857,
+              0.478896,
+              0.479722
+            ]
+          },
+          {
+            "seed": 1,
+            "record_steps": [
+              0,
+              50,
+              100,
+              150,
+              200,
+              250,
+              300,
+              350,
+              400
+            ],
+            "eval_mse": [
+              1.29808,
+              0.864015,
+              0.623706,
+              0.510368,
+              0.515446,
+              0.509619,
+              0.503269,
+              0.498003,
+              0.506945
+            ]
+          },
+          {
+            "seed": 2,
+            "record_steps": [
+              0,
+              50,
+              100,
+              150,
+              200,
+              250,
+              300,
+              350,
+              400
+            ],
+            "eval_mse": [
+              1.56975,
+              0.839718,
+              0.698136,
+              0.630598,
+              0.62571,
+              0.617452,
+              0.619043,
+              0.622335,
+              0.615969
+            ]
+          }
+        ]
+      },
+      {
+        "name": "mqa_h2_g1",
+        "label": "MQA (H=2, KV=1, d_k=4)",
+        "num_heads": 2,
+        "num_kv_heads": 1,
+        "d_k": 4,
+        "group_size": 2,
+        "value_dim": 4,
+        "num_parameters": 216,
+        "final_mse_mean": 0.000122521,
+        "final_mse_std": 1.30363e-05,
+        "seed_final_mse": [
+          0.000107538,
+          0.000120708,
+          0.000139316
+        ],
+        "record_steps": [
+          0,
+          50,
+          100,
+          150,
+          200,
+          250,
+          300,
+          350,
+          400
+        ],
+        "mean_curve": [
+          1.31594,
+          0.685499,
+          0.140803,
+          0.00157291,
+          0.000413714,
+          0.000279069,
+          0.000197245,
+          0.000147094,
+          0.000122521
+        ],
+        "std_curve": [
+          0.153818,
+          0.0525862,
+          0.129719,
+          0.000502807,
+          6.2817e-05,
+          5.56283e-05,
+          3.52537e-05,
+          1.79424e-05,
+          1.30363e-05
+        ],
+        "runs": [
+          {
+            "seed": 0,
+            "record_steps": [
+              0,
+              50,
+              100,
+              150,
+              200,
+              250,
+              300,
+              350,
+              400
+            ],
+            "eval_mse": [
+              1.50228,
+              0.759867,
+              0.317349,
+              0.00224165,
+              0.000354027,
+              0.000245242,
+              0.000172572,
+              0.000133916,
+              0.000107538
+            ]
+          },
+          {
+            "seed": 1,
+            "record_steps": [
+              0,
+              50,
+              100,
+              150,
+              200,
+              250,
+              300,
+              350,
+              400
+            ],
+            "eval_mse": [
+              1.12557,
+              0.648486,
+              0.0957076,
+              0.00144787,
+              0.000386575,
+              0.000234472,
+              0.000172064,
+              0.000134904,
+              0.000120708
+            ]
+          },
+          {
+            "seed": 2,
+            "record_steps": [
+              0,
+              50,
+              100,
+              150,
+              200,
+              250,
+              300,
+              350,
+              400
+            ],
+            "eval_mse": [
+              1.31996,
+              0.648144,
+              0.00935257,
+              0.00102922,
+              0.00050054,
+              0.000357493,
+              0.000247101,
+              0.000172462,
+              0.000139316
+            ]
+          }
+        ]
+      }
+    ],
+    "uptraining": [
+      {
+        "name": "gqa_h4_g2",
+        "label": "MHA → GQA (KV=2)",
+        "target_num_kv_heads": 2,
+        "steps": 400,
+        "mha_mse_mean": 0.00045615,
+        "pooled_mse_mean": 1.02628,
+        "pooled_mse_std": 0.126977,
+        "final_mse_mean": 0.000479666,
+        "final_mse_std": 0.000319137,
+        "record_steps": [
+          0,
+          10,
+          25,
+          50,
+          100,
+          150,
+          200,
+          300,
+          400
+        ],
+        "mean_curve": [
+          1.02628,
+          0.754955,
+          0.64249,
+          0.538466,
+          0.281651,
+          0.127936,
+          0.0751553,
+          0.030834,
+          0.000479666
+        ],
+        "runs": [
+          {
+            "seed": 0,
+            "mha_mse": 0.000384109,
+            "pooled_mse": 0.855971,
+            "record_steps": [
+              0,
+              10,
+              25,
+              50,
+              100,
+              150,
+              200,
+              300,
+              400
+            ],
+            "eval_mse": [
+              0.855971,
+              0.685583,
+              0.620704,
+              0.548185,
+              0.296275,
+              0.181738,
+              0.11453,
+              0.00100895,
+              0.000350654
+            ]
+          },
+          {
+            "seed": 1,
+            "mha_mse": 0.000687178,
+            "pooled_mse": 1.06214,
+            "record_steps": [
+              0,
+              10,
+              25,
+              50,
+              100,
+              150,
+              200,
+              300,
+              400
+            ],
+            "eval_mse": [
+              1.06214,
+              0.774238,
+              0.666392,
+              0.576812,
+              0.395732,
+              0.198645,
+              0.110298,
+              0.0912189,
+              0.000918724
+            ]
+          },
+          {
+            "seed": 2,
+            "mha_mse": 0.000297163,
+            "pooled_mse": 1.16074,
+            "record_steps": [
+              0,
+              10,
+              25,
+              50,
+              100,
+              150,
+              200,
+              300,
+              400
+            ],
+            "eval_mse": [
+              1.16074,
+              0.805044,
+              0.640374,
+              0.490402,
+              0.152946,
+              0.0034233,
+              0.000638025,
+              0.000274164,
+              0.00016962
+            ]
+          }
+        ]
+      },
+      {
+        "name": "mqa_h4_g1",
+        "label": "MHA → MQA (KV=1)",
+        "target_num_kv_heads": 1,
+        "steps": 200,
+        "mha_mse_mean": 0.00045615,
+        "pooled_mse_mean": 1.13436,
+        "pooled_mse_std": 0.0538167,
+        "final_mse_mean": 0.514673,
+        "final_mse_std": 0.00554769,
+        "record_steps": [
+          0,
+          10,
+          25,
+          50,
+          100,
+          150,
+          200
+        ],
+        "mean_curve": [
+          1.13436,
+          0.893224,
+          0.80099,
+          0.687719,
+          0.561105,
+          0.516227,
+          0.514673
+        ],
+        "runs": [
+          {
+            "seed": 0,
+            "mha_mse": 0.000384109,
+            "pooled_mse": 1.08302,
+            "record_steps": [
+              0,
+              10,
+              25,
+              50,
+              100,
+              150,
+              200
+            ],
+            "eval_mse": [
+              1.08302,
+              0.879737,
+              0.77865,
+              0.669882,
+              0.570362,
+              0.510467,
+              0.508567
+            ]
+          },
+          {
+            "seed": 1,
+            "mha_mse": 0.000687178,
+            "pooled_mse": 1.11136,
+            "record_steps": [
+              0,
+              10,
+              25,
+              50,
+              100,
+              150,
+              200
+            ],
+            "eval_mse": [
+              1.11136,
+              0.829942,
+              0.743513,
+              0.605445,
+              0.516605,
+              0.510097,
+              0.513459
+            ]
+          },
+          {
+            "seed": 2,
+            "mha_mse": 0.000297163,
+            "pooled_mse": 1.20869,
+            "record_steps": [
+              0,
+              10,
+              25,
+              50,
+              100,
+              150,
+              200
+            ],
+            "eval_mse": [
+              1.20869,
+              0.969992,
+              0.880808,
+              0.787829,
+              0.596347,
+              0.528117,
+              0.521992
+            ]
+          }
+        ]
+      }
+    ],
+    "attention_summaries": {
+      "mha_h4": {
+        "num_heads": 4,
+        "num_kv_heads": 4,
+        "kv_group_of_head": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "mean_weights": [
+          [
+            [
+              0.000895281,
+              0.12609,
+              0.0161802,
+              0.856834
+            ],
+            [
+              0.865427,
+              0.000956761,
+              0.133139,
+              0.000477385
+            ],
+            [
+              0.00439679,
+              0.862231,
+              0.0013582,
+              0.132014
+            ],
+            [
+              0.125615,
+              0.0015271,
+              0.855516,
+              0.0173419
+            ]
+          ],
+          [
+            [
+              0.0141322,
+              0.266038,
+              0.00576291,
+              0.714067
+            ],
+            [
+              0.715384,
+              0.00509531,
+              0.267537,
+              0.0119843
+            ],
+            [
+              0.00395307,
+              0.714485,
+              0.011981,
+              0.269581
+            ],
+            [
+              0.269215,
+              0.0149459,
+              0.710664,
+              0.00517544
+            ]
+          ],
+          [
+            [
+              0.0130042,
+              0.70609,
+              0.00715948,
+              0.273746
+            ],
+            [
+              0.278461,
+              0.00279028,
+              0.708278,
+              0.0104705
+            ],
+            [
+              0.00224384,
+              0.276624,
+              0.010105,
+              0.711027
+            ],
+            [
+              0.707721,
+              0.012501,
+              0.272229,
+              0.0075491
+            ]
+          ],
+          [
+            [
+              0.017889,
+              0.966019,
+              0.0158998,
+              0.000191845
+            ],
+            [
+              0.000306687,
+              0.0175965,
+              0.968191,
+              0.0139057
+            ],
+            [
+              0.0170313,
+              0.000298761,
+              0.0112125,
+              0.971457
+            ],
+            [
+              0.964629,
+              0.019333,
+              0.000265461,
+              0.0157724
+            ]
+          ]
+        ],
+        "prev_weight": [
+          0.860002,
+          0.71365,
+          0.275265,
+          0.000265688
+        ],
+        "next_weight": [
+          0.129214,
+          0.268092,
+          0.708279,
+          0.967574
+        ],
+        "prev_match_rate": [
+          1.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "next_match_rate": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+        ],
+        "rows": 256
+      },
+      "gqa_h4_g2": {
+        "num_heads": 4,
+        "num_kv_heads": 2,
+        "kv_group_of_head": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "mean_weights": [
+          [
+            [
+              0.0101258,
+              0.180699,
+              0.00251641,
+              0.806659
+            ],
+            [
+              0.805286,
+              0.00231998,
+              0.181374,
+              0.0110199
+            ],
+            [
+              0.00265568,
+              0.802935,
+              0.0109096,
+              0.1835
+            ],
+            [
+              0.183223,
+              0.0100811,
+              0.804638,
+              0.00205743
+            ]
+          ],
+          [
+            [
+              0.00371394,
+              0.672198,
+              0.00772103,
+              0.316367
+            ],
+            [
+              0.316677,
+              0.00770756,
+              0.672219,
+              0.00339679
+            ],
+            [
+              0.00833556,
+              0.316286,
+              0.00418012,
+              0.671199
+            ],
+            [
+              0.671806,
+              0.00375182,
+              0.316286,
+              0.00815619
+            ]
+          ],
+          [
+            [
+              0.00317899,
+              0.799095,
+              0.00977228,
+              0.187954
+            ],
+            [
+              0.1882,
+              0.0106713,
+              0.797374,
+              0.00375457
+            ],
+            [
+              0.0120482,
+              0.188114,
+              0.00183015,
+              0.798007
+            ],
+            [
+              0.800743,
+              0.00180959,
+              0.186619,
+              0.0108287
+            ]
+          ],
+          [
+            [
+              0.0106151,
+              0.212776,
+              0.00187215,
+              0.774737
+            ],
+            [
+              0.775288,
+              0.00254904,
+              0.209169,
+              0.0129932
+            ],
+            [
+              0.00405227,
+              0.773229,
+              0.0107493,
+              0.211969
+            ],
+            [
+              0.21436,
+              0.00857548,
+              0.773485,
+              0.00357925
+            ]
+          ]
+        ],
+        "prev_weight": [
+          0.804879,
+          0.316404,
+          0.187722,
+          0.774185
+        ],
+        "next_weight": [
+          0.182199,
+          0.671855,
+          0.798805,
+          0.212069
+        ],
+        "prev_match_rate": [
+          1.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "next_match_rate": [
+          0.0,
+          1.0,
+          1.0,
+          0.0
+        ],
+        "rows": 256
+      },
+      "mqa_h4_g1": {
+        "num_heads": 4,
+        "num_kv_heads": 1,
+        "kv_group_of_head": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "mean_weights": [
+          [
+            [
+              0.000380954,
+              0.91526,
+              0.000112176,
+              0.0842466
+            ],
+            [
+              0.0114447,
+              0.000172248,
+              0.963741,
+              0.0246423
+            ],
+            [
+              0.0012547,
+              0.140923,
+              0.0165451,
+              0.841277
+            ],
+            [
+              0.758495,
+              0.0199107,
+              0.211497,
+              0.0100974
+            ]
+          ],
+          [
+            [
+              0.00128386,
+              0.154757,
+              0.0153629,
+              0.828597
+            ],
+            [
+              0.793722,
+              0.0153283,
+              0.184147,
+              0.00680318
+            ],
+            [
+              9.85236e-05,
+              0.900233,
+              4.34289e-05,
+              0.0996246
+            ],
+            [
+              0.00531773,
+              8.60736e-05,
+              0.968656,
+              0.0259407
+            ]
+          ],
+          [
+            [
+              0.0048644,
+              0.368406,
+              0.0162003,
+              0.610529
+            ],
+            [
+              0.662227,
+              0.00963061,
+              0.319048,
+              0.00909512
+            ],
+            [
+              0.010428,
+              0.561298,
+              0.0143129,
+              0.413961
+            ],
+            [
+              0.500229,
+              0.00045613,
+              0.497977,
+              0.00133772
+            ]
+          ],
+          [
+            [
+              0.00136649,
+              0.866333,
+              0.00056258,
+              0.131738
+            ],
+            [
+              0.134034,
+              0.0030692,
+              0.830995,
+              0.0319024
+            ],
+            [
+              0.00225807,
+              0.111526,
+              0.0348795,
+              0.851337
+            ],
+            [
+              0.818091,
+              0.0219576,
+              0.152662,
+              0.00728935
+            ]
+          ]
+        ],
+        "prev_weight": [
+          0.112028,
+          0.872802,
+          0.583008,
+          0.13249
+        ],
+        "next_weight": [
+          0.869693,
+          0.110961,
+          0.400411,
+          0.841689
+        ],
+        "prev_match_rate": [
+          0.0,
+          1.0,
+          0.859375,
+          0.0
+        ],
+        "next_match_rate": [
+          1.0,
+          0.0,
+          0.140625,
+          1.0
+        ],
+        "rows": 256
+      },
+      "mqa_h2_g1": {
+        "num_heads": 2,
+        "num_kv_heads": 1,
+        "kv_group_of_head": [
+          0,
+          0
+        ],
+        "mean_weights": [
+          [
+            [
+              0.0094314,
+              0.152918,
+              0.00358987,
+              0.834061
+            ],
+            [
+              0.832834,
+              0.00612538,
+              0.152502,
+              0.008538
+            ],
+            [
+              0.0036943,
+              0.832733,
+              0.00949878,
+              0.154074
+            ],
+            [
+              0.154004,
+              0.00992932,
+              0.833355,
+              0.00271197
+            ]
+          ],
+          [
+            [
+              0.00565153,
+              0.916774,
+              0.00780489,
+              0.0697692
+            ],
+            [
+              0.0707388,
+              0.00805817,
+              0.918524,
+              0.00267946
+            ],
+            [
+              0.00392248,
+              0.0738173,
+              0.000753692,
+              0.921507
+            ],
+            [
+              0.918096,
+              0.00483404,
+              0.070291,
+              0.00677881
+            ]
+          ]
+        ],
+        "prev_weight": [
+          0.833246,
+          0.0711541
+        ],
+        "next_weight": [
+          0.153375,
+          0.918725
+        ],
+        "prev_match_rate": [
+          1.0,
+          0.0
+        ],
+        "next_match_rate": [
+          0.0,
+          1.0
+        ],
+        "rows": 256
+      }
+    }
+  },
+  "elapsed_seconds": 40.1652
+}

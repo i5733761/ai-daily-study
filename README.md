@@ -52,6 +52,9 @@ python3 day08/experiment.py
 
 # Day 09 실습: 위치 인코딩 — Sinusoidal PE vs RoPE (주파수 스펙트럼·이동 불변성·상대 오프셋 외삽)
 python3 day09/experiment.py
+
+# Day 10 실습: GQA · MQA — KV 헤드 공유 (KV 캐시 메모리·디코딩 비용·값 공간 차원·uptraining)
+python3 day10/experiment.py
 ```
 
 특정 Day만 실행하려면 해당 폴더를 지정합니다.
@@ -73,9 +76,11 @@ python3 -m pytest day08 -q
 python3 -m unittest discover -s day08 -t . -v
 python3 -m pytest day09 -q
 python3 -m unittest discover -s day09 -t . -v
+python3 -m pytest day10 -q
+python3 -m unittest discover -s day10 -t . -v
 ```
 
-Day 02~Day 09 그림을 다시 그리려면(선택):
+Day 02~Day 10 그림을 다시 그리려면(선택):
 
 ```bash
 python3 -m pip install matplotlib
@@ -95,6 +100,8 @@ python3 day08/experiment.py      # results/day08_results.json 갱신 (약 2초)
 python3 day08/plot_results.py    # day08/figures/*.png 다시 생성
 python3 day09/experiment.py      # results/day09_results.json 갱신 (약 8초)
 python3 day09/plot_results.py    # day09/figures/*.png 다시 생성
+python3 day10/experiment.py      # results/day10_results.json 갱신 (약 40초)
+python3 day10/plot_results.py    # day10/figures/*.png 다시 생성
 ```
 
 ## 일별 학습 로그
@@ -110,8 +117,9 @@ python3 day09/plot_results.py    # day09/figures/*.png 다시 생성
 | 07 | 2026-12-20 | 미니 Autoregressive Transformer(GPT) — KV Cache와 디코딩 샘플링(Temperature·Top-k·Top-p) | [`day07/`](day07/) · [NOTES](day07/NOTES.md) | 47 passed |
 | 08 | 2026-12-21 | 바이트 레벨 BPE 토크나이저 직접 구현 — 어휘 크기·압축률·한국어/영어 토큰 비용 | [`day08/`](day08/) · [NOTES](day08/NOTES.md) | 89 passed |
 | 09 | 2026-12-22 | 위치 인코딩 — Sinusoidal PE vs RoPE: 주파수 스펙트럼·이동 불변성·상대 오프셋 외삽 | [`day09/`](day09/) · [NOTES](day09/NOTES.md) | 78 passed |
+| 10 | 2026-12-23 | GQA · MQA — KV 헤드 공유: KV 캐시 메모리·디코딩 비용·값 공간 차원·uptraining | [`day10/`](day10/) · [NOTES](day10/NOTES.md) | 68 passed |
 
-전체 593개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
+전체 661개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
 
 ## 실험 결과 요약 (Day 02)
 
@@ -531,6 +539,70 @@ attention head로 "질의 i가 키 i−2를 보도록" 길이 8만 학습해 길
 
 ![상대 오프셋 attention 외삽](day09/figures/day09_offset_attention.png)
 
+## 실험 결과 요약 (Day 10)
+
+MHA의 KV 헤드를 질의 헤드보다 적게 두는 GQA·MQA를 표준 라이브러리로 구현했습니다.
+`GroupedQueryAttention(d_model, num_heads, num_kv_heads)` 하나로 MHA(`G=H`), GQA, MQA(`G=1`)를 표현하고,
+`GQAKVCache`·`decode_step`으로 KV 헤드 G개만 캐시에 쌓습니다.
+
+### 1) 파라미터·동치성 (d_model=32, H=8, d_k=4)
+
+| 종류 | KV 헤드 | 파라미터 (비율) | KV 투영 | KV Cache 비율 |
+| --- | ---: | ---: | ---: | ---: |
+| MHA | 8 | 4,224 (100%) | 2,112 | 1× |
+| GQA | 4 | 3,168 (75.0%) | 1,056 | 1/2 |
+| GQA | 2 | 2,640 (62.5%) | 528 | 1/4 |
+| MQA | 1 | 2,376 (56.25%) | 264 | 1/8 |
+
+- KV 열을 그룹 크기만큼 복제한 MHA와 GQA의 출력·가중치는 **최대차 0.0**, 입력 기울기 1e-15,
+  KV 기울기의 그룹 합 대조 2e-15 — 정확히 같은 함수입니다.
+- GQA/MQA 전부 수치 미분과 파라미터별 기울기 대조를 통과했습니다.
+
+### 2) KV Cache 메모리 (head_dim 128, fp16, 배치 1 — 공식 산술)
+
+| 설정 | 층 | H | KV | 컨텍스트 | 토큰당 | 전체 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 7B급 MHA | 32 | 32 | 32 | 4,096 | 512 KiB | 2.00 GiB |
+| 7B급 GQA | 32 | 32 | 8 | 4,096 | 128 KiB | 0.50 GiB |
+| 7B급 MQA | 32 | 32 | 1 | 4,096 | 16 KiB | 0.0625 GiB |
+| 8B급 GQA | 32 | 32 | 8 | 8,192 | 128 KiB | 1.00 GiB |
+| 70B급 GQA | 80 | 64 | 8 | 4,096 | 320 KiB | 1.25 GiB |
+
+- 실제 `GQAKVCache`에 토큰을 쌓아 `2·L·G·T·d_k`와 개수가 일치하는 것도 확인했습니다.
+
+### 3) 디코딩 한 토큰의 비용 (d=4096, H=32, d_k=128, ctx=4096)
+
+| KV 헤드 | KV 읽기 비율 | 점수(QK^T+AV) 비율 | 총 곱셈/층 | 총 비율 |
+| ---: | ---: | ---: | ---: | ---: |
+| 32 (MHA) | 1.000× | 1.000× | 134.22M | 100% |
+| 8 (GQA) | 0.250× | 1.000× | 109.05M | 81.25% |
+| 4 (GQA) | 0.125× | 1.000× | 104.86M | 78.13% |
+| 1 (MQA) | 0.031× | 1.000× | 101.71M | 75.78% |
+
+- KV 읽기와 K/V 투영만 줄고, 점수 계산 `2·H·T·d_k`는 H에만 비례해 **그대로**입니다.
+- Python 구현 시간(d=64, H=8, ctx 128 + 32토큰): 202.5 → 181.8 → 159.4 ms (1.11× / 1.27×).
+  캐시 실수는 8배 줄지만 이 구현은 점수 계산 루프가 지배적이라 시간 이득은 작습니다.
+
+### 4) 품질과 uptraining — 이중 조회 과제 (기준선 1.0100, 400스텝, 시드 3개)
+
+| 변형 | H | KV | d_k | 값 공간 G·d_k | 파라미터 | 최종 MSE |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| MHA | 4 | 4 | 2 | 8 | 288 | 0.000456 ± 0.000167 |
+| **GQA** | 4 | 2 | 2 | 4 | 216 | **0.000208 ± 0.000032** |
+| MQA | 4 | 1 | 2 | 2 | 180 | **0.534 ± 0.059** |
+| **MQA** | 2 | 1 | 4 | 4 | 216 | **0.000123 ± 0.000013** |
+
+- MQA(H4·KV1)는 값 공간이 2차원이라 랭크 2 근사 하한 0.1760 아래로 내려갈 수 없습니다(실제 0.534).
+  같은 MQA라도 H=2(d_k=4, 값 공간 4)는 0.000123으로 가장 좋았습니다 — 원인은 공유가 아니라 값 공간 차원.
+- uptraining: 학습된 MHA의 KV 헤드를 그룹 평균하면 MSE가 1.026(GQA-2)·1.134(MQA-1)로 무너지지만,
+  GQA-2는 400스텝 파인튜닝으로 **0.000480**까지 회복합니다. MQA-1은 200스텝 후 0.515로 남습니다.
+- 헤드별 가중치에서 GQA-2 그룹 0의 h0은 prev(0.80), h1은 next(0.67)를 봐 — KV를 공유해도 질의 헤드는
+  각자의 Q로 다른 위치를 봅니다.
+
+![GQA/MQA 구조와 비용](day10/figures/day10_gqa_mqa_structure.png)
+
+![GQA/MQA 품질과 uptraining](day10/figures/day10_gqa_quality.png)
+
 ## 폴더 구조
 
 ```
@@ -629,7 +701,7 @@ attention head로 "질의 i가 키 i−2를 보도록" 길이 8만 학습해 길
     └── figures/
         ├── day08_bpe_compression.png
         └── day08_bpe_analysis.png
-└── day09/
+├── day09/
     ├── positional.py             # sinusoidal PE(각속도·파장·인코딩·상대 내적)·RoPE(회전·역회전·닫힌 공식·자기 유사도)
     ├── probe.py                  # 위치 전용 attention head(5가지 인코딩)·Adam·score_kernel·train_head
     ├── experiment.py             # sinusoidal 구조·RoPE 성질·상대 오프셋 외삽 실험, 결과 JSON 저장
@@ -642,6 +714,18 @@ attention head로 "질의 i가 키 i−2를 보도록" 길이 8만 학습해 길
     └── figures/
         ├── day09_sinusoidal_rope_properties.png
         └── day09_offset_attention.png
+└── day10/
+    ├── gqa.py                    # GroupedQueryAttention(MHA·GQA·MQA)·GQAKVCache·decode_step·mean_pool_kv_to_gqa
+    ├── experiment.py             # 구조·캐시·디코딩 비용·품질/uptraining 실험, 결과 JSON 저장
+    ├── plot_results.py           # 그림 생성(matplotlib, 선택)
+    ├── test_gqa.py               # 순전파·역전파·동치성·평균 풀링 테스트
+    ├── test_cache.py             # KV Cache·decode_step·비용 공식 테스트
+    ├── test_experiment.py        # 실험 도우미·네 실험 함수·저장 테스트 (day10 합계 68개)
+    ├── NOTES.md                  # 수식 정리와 실험 해석
+    ├── results/day10_results.json
+    └── figures/
+        ├── day10_gqa_mqa_structure.png
+        └── day10_gqa_quality.png
 ```
 
 각 Day 폴더는 같은 구성(구현 `.py`, 테스트, `NOTES.md`)을 따릅니다.
