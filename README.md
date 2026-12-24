@@ -55,6 +55,9 @@ python3 day09/experiment.py
 
 # Day 10 실습: GQA · MQA — KV 헤드 공유 (KV 캐시 메모리·디코딩 비용·값 공간 차원·uptraining)
 python3 day10/experiment.py
+
+# Day 11 실습: KV Cache 양자화 — INT8/INT4, per-token/per-channel/group-wise
+python3 day11/experiment.py
 ```
 
 특정 Day만 실행하려면 해당 폴더를 지정합니다.
@@ -78,9 +81,11 @@ python3 -m pytest day09 -q
 python3 -m unittest discover -s day09 -t . -v
 python3 -m pytest day10 -q
 python3 -m unittest discover -s day10 -t . -v
+python3 -m pytest day11 -q
+python3 -m unittest discover -s day11 -t . -v
 ```
 
-Day 02~Day 10 그림을 다시 그리려면(선택):
+Day 02~Day 11 그림을 다시 그리려면(선택):
 
 ```bash
 python3 -m pip install matplotlib
@@ -102,6 +107,8 @@ python3 day09/experiment.py      # results/day09_results.json 갱신 (약 8초)
 python3 day09/plot_results.py    # day09/figures/*.png 다시 생성
 python3 day10/experiment.py      # results/day10_results.json 갱신 (약 40초)
 python3 day10/plot_results.py    # day10/figures/*.png 다시 생성
+python3 day11/experiment.py      # results/day11_results.json 갱신 (약 12초)
+python3 day11/plot_results.py    # day11/figures/*.png 다시 생성
 ```
 
 ## 일별 학습 로그
@@ -118,8 +125,9 @@ python3 day10/plot_results.py    # day10/figures/*.png 다시 생성
 | 08 | 2026-12-21 | 바이트 레벨 BPE 토크나이저 직접 구현 — 어휘 크기·압축률·한국어/영어 토큰 비용 | [`day08/`](day08/) · [NOTES](day08/NOTES.md) | 89 passed |
 | 09 | 2026-12-22 | 위치 인코딩 — Sinusoidal PE vs RoPE: 주파수 스펙트럼·이동 불변성·상대 오프셋 외삽 | [`day09/`](day09/) · [NOTES](day09/NOTES.md) | 78 passed |
 | 10 | 2026-12-23 | GQA · MQA — KV 헤드 공유: KV 캐시 메모리·디코딩 비용·값 공간 차원·uptraining | [`day10/`](day10/) · [NOTES](day10/NOTES.md) | 68 passed |
+| 11 | 2026-12-24 | KV Cache 양자화(INT8/INT4) — per-token·per-channel·group-wise, 이상치 방향과 어텐션 오차 | [`day11/`](day11/) · [NOTES](day11/NOTES.md) | 78 passed |
 
-전체 661개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
+전체 739개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
 
 ## 실험 결과 요약 (Day 02)
 
@@ -603,6 +611,76 @@ MHA의 KV 헤드를 질의 헤드보다 적게 두는 GQA·MQA를 표준 라이�
 
 ![GQA/MQA 품질과 uptraining](day10/figures/day10_gqa_quality.png)
 
+## 실험 결과 요약 (Day 11)
+
+KV 캐시에 담기는 숫자 자체를 낮은 비트로 줄이는 **KV Cache Quantization**을 표준 라이브러리로 구현했습니다.
+대칭·비대칭 균일 양자화와 스케일 블록 배치 5종(`per_tensor`, `per_token`, `per_channel`, `per_group_rows`,
+`per_group_cols`)을 만들고, `QuantizedMatrix`·`QuantizedKVCache`로 저장 바이트까지 셉니다.
+
+### 1) 양자화 오차 — K 채널 이상치 / V 토큰 이상치 (128 x 64, SQNR dB)
+
+| 배치 | K SQNR | V SQNR |
+| --- | ---: | ---: |
+| INT8 per-tensor | 38.63 | 33.17 |
+| INT8 per-token | 41.08 | **44.61** |
+| INT8 per-channel | **47.02** | 38.33 |
+| INT4 per-tensor | 13.48 | 8.29 |
+| INT4 per-token | 16.05 | **19.30** |
+| INT4 per-channel | **21.79** | 13.11 |
+| INT4 group(t,32) | **23.21** | 16.23 |
+| INT4 group(c,32) | 16.60 | **20.53** |
+| INT4 per-token 비대칭 | 17.20 | 21.03 |
+| INT4 per-channel 비대칭 | **25.09** | 15.21 |
+
+- K는 채널 이상치가 모든 토큰에 반복되어 **per-channel**(21.79), V는 토큰 이상치가 간헐적이라 **per-token**(19.30)이 유리합니다.
+- per-token은 이상치 채널에 스케일을 뺏겨 **일반 채널을 망칩니다**: K 일반 채널 평균 오차 per-token 0.5715 vs per-channel 0.1982
+  (이상치 채널은 0.5334 vs 0.6398). V도 일반 토큰 0.1051 vs 0.4062.
+
+### 2) 어텐션 출력 오차 (T=256, d=64, 질의 32)
+
+| 설정 | 출력 상대오차 | 가중치 TV | argmax 일치 |
+| --- | ---: | ---: | ---: |
+| K INT4·토큰 | 0.329 | 0.113 | 0.469 |
+| K INT4·채널 | 0.157 | 0.0583 | 0.688 |
+| V INT4·토큰 | 0.0997 | **0** | **1.000** |
+| V INT4·채널 | 0.249 | **0** | **1.000** |
+| 둘 다 INT4·토큰 (naive) | 0.346 | 0.113 | 0.469 |
+| K INT4·채널 + V INT8·토큰 | 0.157 | 0.0583 | 0.688 |
+
+- **K 양자화는 softmax 가중치를 흔들고**(TV>0, argmax↓), **V 양자화는 가중치를 그대로 둔 채** 출력만 오염시킵니다(TV=0, argmax 1.000).
+- INT4 Key group(t,g) 스윕: g=16에서 K SQNR 24.03 dB·출력 0.106·argmax 0.875로 per-token(15.97 dB·0.329·0.469)을 크게 개선합니다.
+
+### 3) 품질 — 학습된 GQA(H=2, KV=2) 이중 조회 (기준선 1.00997, 400스텝, 시드 3개)
+
+| KV 캐시 설정 | K SQNR | V SQNR | 최종 MSE |
+| --- | ---: | ---: | --- |
+| fp16 (기준) | — | — | **0.000179 ± 1.3e-05** |
+| 둘 다 INT8·토큰 | 50.78 | 50.60 | 0.000194 ± 8.9e-06 |
+| 둘 다 INT4·토큰 | 25.30 | 25.27 | **0.00567 ± 0.00099** |
+| K INT4·채널 + V INT4·토큰 | 26.16 | 25.27 | 0.00692 ± 0.0026 |
+| K INT4·채널 + V INT8·토큰 | 26.16 | 50.60 | 0.00235 ± 0.0022 |
+| K INT4·채널만 (V fp16) | 26.16 | — | 0.00233 ± 0.0022 |
+| V INT4·토큰만 (K fp16) | — | 25.27 | 0.00471 ± 0.00036 |
+
+- INT8 캐시는 거의 무손실(약 +8%), INT4 캐시는 fp16보다 MSE가 30~39배 나빠지지만(기준선의 0.6% 수준) 과제는 여전히 풉니다.
+- 이 toy 모델에서는 KIVI식 K채널+V토큰이 둘 다 per-token보다 살짝 나빴습니다 — 캐시에 뚜렷한 채널 이상치 구조가 없기 때문으로 봅니다.
+
+### 4) KV 캐시 메모리 (head_dim 128, fp16 2B, 보조 2B/블록, 배치 1 — 공식 산술)
+
+| 설정 | fp16 | INT8 per-token | INT4 group(t,32) | INT4 per-token | 혼합 K4채널+V8토큰 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 7B급 MHA (32층·KV32·ctx 4096) | 2.00 GiB | 1.0156 GiB | 0.5625 GiB | 0.5156 GiB | 0.7581 GiB |
+| 7B급 GQA (32층·KV8·ctx 4096) | 0.50 GiB | 0.2539 GiB | 0.1406 GiB | 0.1289 GiB | 0.1895 GiB |
+| 7B급 MQA (32층·KV1·ctx 4096) | 0.0625 GiB | 0.0317 GiB | 0.0176 GiB | 0.0161 GiB | 0.0237 GiB |
+| 70B급 GQA (80층·KV8·ctx 4096) | 1.25 GiB | 0.6348 GiB | 0.3516 GiB | 0.3223 GiB | 0.4738 GiB |
+
+- ctx 4,096(32층·KV32)에서 fp16 2.00 → INT4 group(t,32) 0.5625 GiB(**3.56× 절감**). 스케일·offset 보조 바이트 포함.
+- 실제 `QuantizedKVCache`(2층·KV2·d_k4·T8, K INT4 per-channel + V INT8 per-token)가 공식과 정확히 **288B**로 일치합니다.
+
+![KV 캐시 양자화 오차와 어텐션 오차](day11/figures/day11_kv_quant_error.png)
+
+![KV 캐시 양자화 품질과 메모리](day11/figures/day11_kv_quant_quality.png)
+
 ## 폴더 구조
 
 ```
@@ -714,7 +792,7 @@ MHA의 KV 헤드를 질의 헤드보다 적게 두는 GQA·MQA를 표준 라이�
     └── figures/
         ├── day09_sinusoidal_rope_properties.png
         └── day09_offset_attention.png
-└── day10/
+├── day10/
     ├── gqa.py                    # GroupedQueryAttention(MHA·GQA·MQA)·GQAKVCache·decode_step·mean_pool_kv_to_gqa
     ├── experiment.py             # 구조·캐시·디코딩 비용·품질/uptraining 실험, 결과 JSON 저장
     ├── plot_results.py           # 그림 생성(matplotlib, 선택)
@@ -726,6 +804,18 @@ MHA의 KV 헤드를 질의 헤드보다 적게 두는 GQA·MQA를 표준 라이�
     └── figures/
         ├── day10_gqa_mqa_structure.png
         └── day10_gqa_quality.png
+└── day11/
+    ├── kvquant.py                # 균일 양자화(대칭·비대칭)·5가지 블록 배치·QuantizedMatrix/KVCache·저장량 공식
+    ├── experiment.py             # 양자화 오차·어텐션 오차·품질·메모리 실험, 결과 JSON 저장
+    ├── plot_results.py           # 그림 생성(matplotlib, 선택)
+    ├── test_kvquant.py           # 검증·블록 배치·저장 바이트·오차 지표·QuantizedKVCache 테스트
+    ├── test_attention_quant.py   # softmax·어텐션 오차 지표·양자화 KV 캐시 순전파 테스트
+    ├── test_experiment.py        # 데이터 생성·네 실험 함수·저장 테스트 (day11 합계 78개)
+    ├── NOTES.md                  # 수식 정리와 실험 해석
+    ├── results/day11_results.json
+    └── figures/
+        ├── day11_kv_quant_error.png
+        └── day11_kv_quant_quality.png
 ```
 
 각 Day 폴더는 같은 구성(구현 `.py`, 테스트, `NOTES.md`)을 따릅니다.
