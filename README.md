@@ -58,6 +58,9 @@ python3 day10/experiment.py
 
 # Day 11 실습: KV Cache 양자화 — INT8/INT4, per-token/per-channel/group-wise
 python3 day11/experiment.py
+
+# Day 12 실습: Speculative Decoding — draft 제안 + target 검증, lossless rejection sampling
+python3 day12/experiment.py
 ```
 
 특정 Day만 실행하려면 해당 폴더를 지정합니다.
@@ -83,9 +86,11 @@ python3 -m pytest day10 -q
 python3 -m unittest discover -s day10 -t . -v
 python3 -m pytest day11 -q
 python3 -m unittest discover -s day11 -t . -v
+python3 -m pytest day12 -q
+python3 -m unittest discover -s day12 -t . -v
 ```
 
-Day 02~Day 11 그림을 다시 그리려면(선택):
+Day 02~Day 12 그림을 다시 그리려면(선택):
 
 ```bash
 python3 -m pip install matplotlib
@@ -109,6 +114,8 @@ python3 day10/experiment.py      # results/day10_results.json 갱신 (약 40초)
 python3 day10/plot_results.py    # day10/figures/*.png 다시 생성
 python3 day11/experiment.py      # results/day11_results.json 갱신 (약 12초)
 python3 day11/plot_results.py    # day11/figures/*.png 다시 생성
+python3 day12/experiment.py      # results/day12_results.json 갱신 (약 52초)
+python3 day12/plot_results.py    # day12/figures/*.png 다시 생성
 ```
 
 ## 일별 학습 로그
@@ -126,8 +133,9 @@ python3 day11/plot_results.py    # day11/figures/*.png 다시 생성
 | 09 | 2026-12-22 | 위치 인코딩 — Sinusoidal PE vs RoPE: 주파수 스펙트럼·이동 불변성·상대 오프셋 외삽 | [`day09/`](day09/) · [NOTES](day09/NOTES.md) | 78 passed |
 | 10 | 2026-12-23 | GQA · MQA — KV 헤드 공유: KV 캐시 메모리·디코딩 비용·값 공간 차원·uptraining | [`day10/`](day10/) · [NOTES](day10/NOTES.md) | 68 passed |
 | 11 | 2026-12-24 | KV Cache 양자화(INT8/INT4) — per-token·per-channel·group-wise, 이상치 방향과 어텐션 오차 | [`day11/`](day11/) · [NOTES](day11/NOTES.md) | 78 passed |
+| 12 | 2026-12-25 | Speculative Decoding — draft 제안 + target 검증, lossless rejection sampling, 속도 산술 | [`day12/`](day12/) · [NOTES](day12/NOTES.md) | 91 passed |
 
-전체 739개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
+전체 830개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
 
 ## 실험 결과 요약 (Day 02)
 
@@ -681,6 +689,60 @@ KV 캐시에 담기는 숫자 자체를 낮은 비트로 줄이는 **KV Cache Qu
 
 ![KV 캐시 양자화 품질과 메모리](day11/figures/day11_kv_quant_quality.png)
 
+## 실험 결과 요약 (Day 12)
+
+draft(작은 모델)가 γ개 토큰을 제안하고 target이 한 번에 검증하는 **Speculative Decoding**을 표준 라이브러리로
+구현했습니다. 검증은 lossless rejection sampling(q에서 뽑아 p/q로 수락, 거절하면 `normalize(max(0, p−q))`에서
+재추출)이고, 수락 확률은 `a = Σ min(p, q) = 1 − TV(p, q)`, 반복당 기대 토큰은 `E[N] = (1 − a^{γ+1})/(1 − a)`,
+지연 모델은 `speedup(γ) = E[N] / (1 + γ·r)`입니다(r = draft 비용 / target 검증 호출 비용).
+
+### 1) 거절 샘플링의 무손실성
+
+- 임의의 (p, q) 120쌍에서 정확 출력 분포와 p의 최대 오차 **1.11e−16**, `|a − (1 − TV)|` 최대 1.11e−16.
+- 예시 쌍(p 수락률 0.7224)에서 200,000회 몬테카를로: 수락률 측정 0.7236, 출력 분포 TV(p) **0.0035**,
+  "수락된 토큰만 모은 분포" TV(p) **0.1776** — 거절 후 residual 보정이 p를 정확히 복원합니다.
+
+### 2) 초안 잡음 σ에 따른 수락률 (어휘 32, 40쌍 평균)
+
+| σ | 0.1 | 0.25 | 0.5 | 0.75 | 1.0 | 1.5 | 2.0 | 3.0 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 수락률 a | 0.964 | 0.911 | 0.827 | 0.731 | 0.650 | 0.502 | 0.397 | 0.303 |
+| KL(p‖q) | 0.0042 | 0.0259 | 0.1020 | 0.2462 | 0.4361 | 0.9101 | 1.5995 | 2.7104 |
+
+**속도 모델** `speedup = E[N]/(1 + γ·r)` (γ=1..32 전수 최적 γ, 괄호는 speedup):
+
+| 수락률 a | r=0.1 | r=0.2 | r=0.3 | r=1.0 | γ=4 손익분기 r |
+| --- | --- | --- | --- | --- | ---: |
+| 0.6 | γ=3 (1.67×) | γ=2 (1.40×) | γ=1 (1.23×) | γ=1 (0.80×) | 0.326 |
+| 0.8 | γ=6 (2.47×) | γ=4 (1.87×) | γ=3 (1.55×) | γ=1 (0.90×) | 0.590 |
+| 0.9 | γ=10 (3.43×) | γ=7 (2.37×) | γ=5 (1.87×) | γ=1 (0.95×) | 0.774 |
+| 0.95 | γ=15 (4.48×) | γ=10 (2.87×) | γ=8 (2.18×) | γ=1 (0.98×) | 0.881 |
+
+### 3) MiniGPT end-to-end — 문법 길이 16, 672토큰 평가, 시드 3개
+
+target(1352p, loss 0.0646) + target 분포에 KL 증류한 작은 draft(324p, loss 0.254), r = 0.341(target 0.219 ms / draft 0.075 ms).
+
+- 탐욕 검증: 프롬프트 24개 × γ {1,2,4,8} 모두 **24/24** target 탐욕 디코딩과 완전 일치.
+- 샘플링 무손실성: 프롬프트 `[0]` 뒤 첫 토큰 4,000회 — TV(spec, p_0) **0.0045**, TV(기준선, p_0) 0.0133.
+
+| γ | 수락률 a | E[N] 측정 (공식) | target 스텝/토큰 | 지연 모델 speedup | 순수 Python 벽시계 |
+| ---: | ---: | --- | ---: | ---: | ---: |
+| 1 | 0.836 | 1.836 (1.836) | 1.089 | 1.369× | 0.653× |
+| 2 | 0.789 | 2.578 (2.412) | 1.164 | 1.532× | 0.635× |
+| **3** | 0.738 | **3.214** (2.685) | 1.244 | **1.588×** | 0.587× |
+| 4 | 0.676 | 3.702 (2.648) | 1.351 | 1.565× | 0.543× |
+| 6 | 0.607 | 4.644 (2.469) | 1.507 | 1.524× | 0.486× |
+| 8 | 0.438 | 4.506 (1.779) | 1.997 | 1.208× | 0.360× |
+
+- 측정 E[N]이 공식보다 큰 이유: 자리별 수락률이 균일하지 않고(γ=6: 0.908 → 0.344) 앞 자리를 통과한 반복이 더 쉬운 자리라서입니다.
+- **target이 계산하는 위치 수는 (γ+1)/E[N]배로 늘어납니다**(γ=8에서 2.00배). 줄어드는 것은 순차 검증 호출 수(γ=4에서 0.27배/토큰)뿐이고,
+  순수 Python 순차 구현의 벽시계는 오히려 느립니다(이득은 병렬 패스 하드웨어의 지연 시간 가정 위의 산술).
+- draft 비교(γ=4): 증류 324p **1.57×**(a=0.676) / 학습 전 무작위 324p **0.48×**(a=0.034) / target 자체 draft **1.00×**(a=1.000, r=1 — 완벽해도 이득 없음).
+
+![거절 샘플링의 무손실성](day12/figures/day12_rejection_sampling.png)
+
+![Speculative Decoding 속도 모델과 MiniGPT 측정](day12/figures/day12_specdec_speedup.png)
+
 ## 폴더 구조
 
 ```
@@ -816,6 +878,19 @@ KV 캐시에 담기는 숫자 자체를 낮은 비트로 줄이는 **KV Cache Qu
     └── figures/
         ├── day11_kv_quant_error.png
         └── day11_kv_quant_quality.png
+├── day12/
+    ├── specdec.py                # 거절 샘플링·탐욕 검증·E[N]/speedup 산술·KVCache 되감기
+    ├── engine.py                 # MiniGPT KV Cache 위 SpeculativeDecoder·GenerationStats·생성 루프
+    ├── experiment.py             # 무손실성·수락률/속도·MiniGPT end-to-end 실험, 결과 JSON 저장
+    ├── plot_results.py           # 그림 생성(matplotlib, 선택)
+    ├── test_specdec.py           # 확률 이론·검증 규칙·속도 산술·캐시 되감기 테스트
+    ├── test_engine.py            # SpeculativeDecoder·캐시 정합성·무손실성·통계 테스트
+    ├── test_experiment.py        # 실험 도우미·거절/수락률 실험·학습 도우미·저장 JSON 검증 (day12 합계 91개)
+    ├── NOTES.md                  # 수식 정리와 실험 해석
+    ├── results/day12_results.json
+    └── figures/
+        ├── day12_rejection_sampling.png
+        └── day12_specdec_speedup.png
 ```
 
 각 Day 폴더는 같은 구성(구현 `.py`, 테스트, `NOTES.md`)을 따릅니다.

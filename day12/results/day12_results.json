@@ -1,0 +1,1544 @@
+{
+  "title": "Day 12 — Speculative Decoding: draft + target verification, lossless rejection sampling, speedup model",
+  "rejection_experiment": {
+    "description": "Lossless rejection sampling: exact output distribution == p, a = sum min(p,q) = 1 - TV",
+    "exact_identity": {
+      "trials": 120,
+      "max_abs_output_distribution_error": 1.11022e-16,
+      "max_abs_acceptance_vs_one_minus_tv": 1.11022e-16,
+      "rows": [
+        {
+          "vocab": 8,
+          "sigma": 0.25,
+          "trials": 10,
+          "max_abs_output_error": 1.11022e-16,
+          "mean_acceptance": 0.912924
+        },
+        {
+          "vocab": 8,
+          "sigma": 0.5,
+          "trials": 10,
+          "max_abs_output_error": 1.11022e-16,
+          "mean_acceptance": 0.85192
+        },
+        {
+          "vocab": 8,
+          "sigma": 1.0,
+          "trials": 10,
+          "max_abs_output_error": 1.11022e-16,
+          "mean_acceptance": 0.654166
+        },
+        {
+          "vocab": 8,
+          "sigma": 2.0,
+          "trials": 10,
+          "max_abs_output_error": 5.55112e-17,
+          "mean_acceptance": 0.589539
+        },
+        {
+          "vocab": 32,
+          "sigma": 0.25,
+          "trials": 10,
+          "max_abs_output_error": 5.55112e-17,
+          "mean_acceptance": 0.91411
+        },
+        {
+          "vocab": 32,
+          "sigma": 0.5,
+          "trials": 10,
+          "max_abs_output_error": 2.77556e-17,
+          "mean_acceptance": 0.821154
+        },
+        {
+          "vocab": 32,
+          "sigma": 1.0,
+          "trials": 10,
+          "max_abs_output_error": 8.32667e-17,
+          "mean_acceptance": 0.59052
+        },
+        {
+          "vocab": 32,
+          "sigma": 2.0,
+          "trials": 10,
+          "max_abs_output_error": 2.77556e-17,
+          "mean_acceptance": 0.490388
+        },
+        {
+          "vocab": 128,
+          "sigma": 0.25,
+          "trials": 10,
+          "max_abs_output_error": 5.55112e-17,
+          "mean_acceptance": 0.901788
+        },
+        {
+          "vocab": 128,
+          "sigma": 0.5,
+          "trials": 10,
+          "max_abs_output_error": 1.38778e-17,
+          "mean_acceptance": 0.816119
+        },
+        {
+          "vocab": 128,
+          "sigma": 1.0,
+          "trials": 10,
+          "max_abs_output_error": 5.55112e-17,
+          "mean_acceptance": 0.626095
+        },
+        {
+          "vocab": 128,
+          "sigma": 2.0,
+          "trials": 10,
+          "max_abs_output_error": 2.77556e-17,
+          "mean_acceptance": 0.401216
+        }
+      ]
+    },
+    "example": {
+      "p": [
+        0.40081,
+        0.243104,
+        0.14745,
+        0.0894329,
+        0.0542438,
+        0.0329005,
+        0.0199552,
+        0.0121034
+      ],
+      "q": [
+        0.162099,
+        0.398699,
+        0.108658,
+        0.162099,
+        0.0728356,
+        0.053958,
+        0.0296128,
+        0.0120397
+      ],
+      "min_p_q": [
+        0.162099,
+        0.243104,
+        0.108658,
+        0.0894329,
+        0.0542438,
+        0.0329005,
+        0.0199552,
+        0.0120397
+      ],
+      "residual": [
+        0.860014,
+        0.0,
+        0.139757,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.000229763
+      ],
+      "accepted_distribution": [
+        0.224379,
+        0.336507,
+        0.150406,
+        0.123794,
+        0.0750849,
+        0.0455413,
+        0.0276222,
+        0.0166654
+      ],
+      "exact_output_distribution": [
+        0.40081,
+        0.243104,
+        0.14745,
+        0.0894329,
+        0.0542438,
+        0.0329005,
+        0.0199552,
+        0.0121034
+      ],
+      "acceptance_probability": 0.722433,
+      "one_minus_tv": 0.722433,
+      "total_variation": 0.277567,
+      "kl_p_q": 0.19433,
+      "exact_output_max_abs_error_vs_p": 5.55112e-17
+    },
+    "monte_carlo": {
+      "samples": 200000,
+      "theory_acceptance": 0.722433,
+      "empirical_acceptance": 0.723555,
+      "tv_output_vs_p": 0.00351386,
+      "tv_accepted_only_vs_p": 0.177642,
+      "tv_accepted_only_vs_accepted_distribution": 0.00356441,
+      "max_abs_output_vs_p": 0.00200044,
+      "empirical_output": [
+        0.39881,
+        0.243895,
+        0.149115,
+        0.08816,
+        0.054655,
+        0.03266,
+        0.02012,
+        0.012585
+      ],
+      "empirical_accepted_only": [
+        0.223169,
+        0.337079,
+        0.152082,
+        0.121843,
+        0.0755368,
+        0.0451382,
+        0.0278071,
+        0.0173449
+      ]
+    }
+  },
+  "acceptance_experiment": {
+    "description": "Acceptance a = sum min(p,q) vs draft noise / temperature; latency model speedup = E[N]/(1 + gamma*r)",
+    "sigma_rows": [
+      {
+        "sigma": 0.0,
+        "acceptance_mean": 1.0,
+        "acceptance_min": 1.0,
+        "acceptance_max": 1.0,
+        "tv_mean": 0.0,
+        "kl_mean": 0.0,
+        "pinsker_lower_bound_mean": 1.0
+      },
+      {
+        "sigma": 0.1,
+        "acceptance_mean": 0.963681,
+        "acceptance_min": 0.937196,
+        "acceptance_max": 0.983692,
+        "tv_mean": 0.0363185,
+        "kl_mean": 0.00421074,
+        "pinsker_lower_bound_mean": 0.95557
+      },
+      {
+        "sigma": 0.25,
+        "acceptance_mean": 0.911467,
+        "acceptance_min": 0.842533,
+        "acceptance_max": 0.969637,
+        "tv_mean": 0.0885332,
+        "kl_mean": 0.0259317,
+        "pinsker_lower_bound_mean": 0.89009
+      },
+      {
+        "sigma": 0.5,
+        "acceptance_mean": 0.826683,
+        "acceptance_min": 0.732852,
+        "acceptance_max": 0.941693,
+        "tv_mean": 0.173317,
+        "kl_mean": 0.101983,
+        "pinsker_lower_bound_mean": 0.780028
+      },
+      {
+        "sigma": 0.75,
+        "acceptance_mean": 0.73098,
+        "acceptance_min": 0.463028,
+        "acceptance_max": 0.876633,
+        "tv_mean": 0.26902,
+        "kl_mean": 0.246197,
+        "pinsker_lower_bound_mean": 0.65827
+      },
+      {
+        "sigma": 1.0,
+        "acceptance_mean": 0.650456,
+        "acceptance_min": 0.459321,
+        "acceptance_max": 0.840264,
+        "tv_mean": 0.349544,
+        "kl_mean": 0.436102,
+        "pinsker_lower_bound_mean": 0.54634
+      },
+      {
+        "sigma": 1.5,
+        "acceptance_mean": 0.501789,
+        "acceptance_min": 0.259345,
+        "acceptance_max": 0.811862,
+        "tv_mean": 0.498211,
+        "kl_mean": 0.910059,
+        "pinsker_lower_bound_mean": 0.339741
+      },
+      {
+        "sigma": 2.0,
+        "acceptance_mean": 0.396521,
+        "acceptance_min": 0.115224,
+        "acceptance_max": 0.75761,
+        "tv_mean": 0.603479,
+        "kl_mean": 1.59951,
+        "pinsker_lower_bound_mean": 0.129806
+      },
+      {
+        "sigma": 3.0,
+        "acceptance_mean": 0.303069,
+        "acceptance_min": 0.0622513,
+        "acceptance_max": 0.750488,
+        "tv_mean": 0.696931,
+        "kl_mean": 2.71039,
+        "pinsker_lower_bound_mean": -0.141443
+      }
+    ],
+    "max_abs_identity_error": 1.11022e-16,
+    "temperature_rows": [
+      {
+        "draft_temperature": 0.5,
+        "acceptance_mean": 0.67281,
+        "acceptance_min": 0.542468,
+        "acceptance_max": 0.788146,
+        "kl_mean": 0.467217
+      },
+      {
+        "draft_temperature": 0.75,
+        "acceptance_mean": 0.858836,
+        "acceptance_min": 0.784751,
+        "acceptance_max": 0.918227,
+        "kl_mean": 0.0667976
+      },
+      {
+        "draft_temperature": 1.0,
+        "acceptance_mean": 1.0,
+        "acceptance_min": 1.0,
+        "acceptance_max": 1.0,
+        "kl_mean": 0.0
+      },
+      {
+        "draft_temperature": 1.25,
+        "acceptance_mean": 0.899422,
+        "acceptance_min": 0.837219,
+        "acceptance_max": 0.943867,
+        "kl_mean": 0.0293851
+      },
+      {
+        "draft_temperature": 1.5,
+        "acceptance_mean": 0.828043,
+        "acceptance_min": 0.715147,
+        "acceptance_max": 0.902909,
+        "kl_mean": 0.0853223
+      },
+      {
+        "draft_temperature": 2.0,
+        "acceptance_mean": 0.736873,
+        "acceptance_min": 0.570547,
+        "acceptance_max": 0.847655,
+        "kl_mean": 0.2018
+      }
+    ],
+    "speed_rows": [
+      {
+        "accept_prob": 0.5,
+        "breakeven_r_gamma4": 0.234375,
+        "r=0.05": {
+          "optimal_gamma": 3,
+          "speedup": 1.63043
+        },
+        "r=0.1": {
+          "optimal_gamma": 2,
+          "speedup": 1.45833
+        },
+        "r=0.2": {
+          "optimal_gamma": 1,
+          "speedup": 1.25
+        },
+        "r=0.3": {
+          "optimal_gamma": 1,
+          "speedup": 1.15385
+        },
+        "r=0.5": {
+          "optimal_gamma": 1,
+          "speedup": 1.0
+        },
+        "r=1.0": {
+          "optimal_gamma": 1,
+          "speedup": 0.75
+        }
+      },
+      {
+        "accept_prob": 0.6,
+        "breakeven_r_gamma4": 0.3264,
+        "r=0.05": {
+          "optimal_gamma": 4,
+          "speedup": 1.92133
+        },
+        "r=0.1": {
+          "optimal_gamma": 3,
+          "speedup": 1.67385
+        },
+        "r=0.2": {
+          "optimal_gamma": 2,
+          "speedup": 1.4
+        },
+        "r=0.3": {
+          "optimal_gamma": 1,
+          "speedup": 1.23077
+        },
+        "r=0.5": {
+          "optimal_gamma": 1,
+          "speedup": 1.06667
+        },
+        "r=1.0": {
+          "optimal_gamma": 1,
+          "speedup": 0.8
+        }
+      },
+      {
+        "accept_prob": 0.7,
+        "breakeven_r_gamma4": 0.443275,
+        "r=0.05": {
+          "optimal_gamma": 6,
+          "speedup": 2.35294
+        },
+        "r=0.1": {
+          "optimal_gamma": 4,
+          "speedup": 1.98079
+        },
+        "r=0.2": {
+          "optimal_gamma": 3,
+          "speedup": 1.58312
+        },
+        "r=0.3": {
+          "optimal_gamma": 2,
+          "speedup": 1.36875
+        },
+        "r=0.5": {
+          "optimal_gamma": 1,
+          "speedup": 1.13333
+        },
+        "r=1.0": {
+          "optimal_gamma": 1,
+          "speedup": 0.85
+        }
+      },
+      {
+        "accept_prob": 0.8,
+        "breakeven_r_gamma4": 0.5904,
+        "r=0.05": {
+          "optimal_gamma": 8,
+          "speedup": 3.09208
+        },
+        "r=0.1": {
+          "optimal_gamma": 6,
+          "speedup": 2.46964
+        },
+        "r=0.2": {
+          "optimal_gamma": 4,
+          "speedup": 1.86756
+        },
+        "r=0.3": {
+          "optimal_gamma": 3,
+          "speedup": 1.55368
+        },
+        "r=0.5": {
+          "optimal_gamma": 2,
+          "speedup": 1.22
+        },
+        "r=1.0": {
+          "optimal_gamma": 1,
+          "speedup": 0.9
+        }
+      },
+      {
+        "accept_prob": 0.9,
+        "breakeven_r_gamma4": 0.773775,
+        "r=0.05": {
+          "optimal_gamma": 13,
+          "speedup": 4.67413
+        },
+        "r=0.1": {
+          "optimal_gamma": 10,
+          "speedup": 3.43095
+        },
+        "r=0.2": {
+          "optimal_gamma": 7,
+          "speedup": 2.37305
+        },
+        "r=0.3": {
+          "optimal_gamma": 5,
+          "speedup": 1.87424
+        },
+        "r=0.5": {
+          "optimal_gamma": 3,
+          "speedup": 1.3756
+        },
+        "r=1.0": {
+          "optimal_gamma": 1,
+          "speedup": 0.95
+        }
+      },
+      {
+        "accept_prob": 0.95,
+        "breakeven_r_gamma4": 0.881095,
+        "r=0.05": {
+          "optimal_gamma": 21,
+          "speedup": 6.59967
+        },
+        "r=0.1": {
+          "optimal_gamma": 15,
+          "speedup": 4.47899
+        },
+        "r=0.2": {
+          "optimal_gamma": 10,
+          "speedup": 2.87467
+        },
+        "r=0.3": {
+          "optimal_gamma": 8,
+          "speedup": 2.175
+        },
+        "r=0.5": {
+          "optimal_gamma": 5,
+          "speedup": 1.51376
+        },
+        "r=1.0": {
+          "optimal_gamma": 1,
+          "speedup": 0.975
+        }
+      },
+      {
+        "accept_prob": 0.99,
+        "breakeven_r_gamma4": 0.975249,
+        "r=0.05": {
+          "optimal_gamma": 32,
+          "speedup": 10.8565
+        },
+        "r=0.1": {
+          "optimal_gamma": 32,
+          "speedup": 6.7207
+        },
+        "r=0.2": {
+          "optimal_gamma": 26,
+          "speedup": 3.83318
+        },
+        "r=0.3": {
+          "optimal_gamma": 20,
+          "speedup": 2.71817
+        },
+        "r=0.5": {
+          "optimal_gamma": 13,
+          "speedup": 1.75006
+        },
+        "r=1.0": {
+          "optimal_gamma": 1,
+          "speedup": 0.995
+        }
+      }
+    ],
+    "curves": [
+      {
+        "accept_prob": 0.6,
+        "draft_cost_ratio": 0.1,
+        "gammas": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "speedup": [
+          1.45455,
+          1.63333,
+          1.67385,
+          1.64686,
+          1.58891,
+          1.51876,
+          1.44589,
+          1.37489,
+          1.30783,
+          1.24547,
+          1.18788,
+          1.13488
+        ],
+        "expected_tokens": [
+          1.6,
+          1.96,
+          2.176,
+          2.3056,
+          2.38336,
+          2.43002,
+          2.45801,
+          2.47481,
+          2.48488,
+          2.49093,
+          2.49456,
+          2.49673
+        ]
+      },
+      {
+        "accept_prob": 0.6,
+        "draft_cost_ratio": 0.3,
+        "gammas": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "speedup": [
+          1.23077,
+          1.225,
+          1.14526,
+          1.048,
+          0.953344,
+          0.867863,
+          0.792906,
+          0.727884,
+          0.67159,
+          0.622733,
+          0.58013,
+          0.542768
+        ],
+        "expected_tokens": [
+          1.6,
+          1.96,
+          2.176,
+          2.3056,
+          2.38336,
+          2.43002,
+          2.45801,
+          2.47481,
+          2.48488,
+          2.49093,
+          2.49456,
+          2.49673
+        ]
+      },
+      {
+        "accept_prob": 0.6,
+        "draft_cost_ratio": 1.0,
+        "gammas": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "speedup": [
+          0.8,
+          0.653333,
+          0.544,
+          0.46112,
+          0.397227,
+          0.347145,
+          0.307251,
+          0.274978,
+          0.248488,
+          0.226448,
+          0.20788,
+          0.192057
+        ],
+        "expected_tokens": [
+          1.6,
+          1.96,
+          2.176,
+          2.3056,
+          2.38336,
+          2.43002,
+          2.45801,
+          2.47481,
+          2.48488,
+          2.49093,
+          2.49456,
+          2.49673
+        ]
+      },
+      {
+        "accept_prob": 0.8,
+        "draft_cost_ratio": 0.1,
+        "gammas": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "speedup": [
+          1.63636,
+          2.03333,
+          2.27077,
+          2.40114,
+          2.45952,
+          2.46964,
+          2.44773,
+          2.40495,
+          2.34902,
+          2.28525,
+          2.21733,
+          2.14778
+        ],
+        "expected_tokens": [
+          1.8,
+          2.44,
+          2.952,
+          3.3616,
+          3.68928,
+          3.95142,
+          4.16114,
+          4.32891,
+          4.46313,
+          4.5705,
+          4.6564,
+          4.72512
+        ]
+      },
+      {
+        "accept_prob": 0.8,
+        "draft_cost_ratio": 0.3,
+        "gammas": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "speedup": [
+          1.38462,
+          1.525,
+          1.55368,
+          1.528,
+          1.47571,
+          1.41122,
+          1.3423,
+          1.27321,
+          1.20625,
+          1.14263,
+          1.08288,
+          1.0272
+        ],
+        "expected_tokens": [
+          1.8,
+          2.44,
+          2.952,
+          3.3616,
+          3.68928,
+          3.95142,
+          4.16114,
+          4.32891,
+          4.46313,
+          4.5705,
+          4.6564,
+          4.72512
+        ]
+      },
+      {
+        "accept_prob": 0.8,
+        "draft_cost_ratio": 1.0,
+        "gammas": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "speedup": [
+          0.9,
+          0.813333,
+          0.738,
+          0.67232,
+          0.61488,
+          0.564489,
+          0.520142,
+          0.48099,
+          0.446313,
+          0.4155,
+          0.388034,
+          0.363471
+        ],
+        "expected_tokens": [
+          1.8,
+          2.44,
+          2.952,
+          3.3616,
+          3.68928,
+          3.95142,
+          4.16114,
+          4.32891,
+          4.46313,
+          4.5705,
+          4.6564,
+          4.72512
+        ]
+      },
+      {
+        "accept_prob": 0.9,
+        "draft_cost_ratio": 0.1,
+        "gammas": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "speedup": [
+          1.72727,
+          2.25833,
+          2.64538,
+          2.92507,
+          3.12373,
+          3.26064,
+          3.35019,
+          3.40322,
+          3.42801,
+          3.43095,
+          3.417,
+          3.39006
+        ],
+        "expected_tokens": [
+          1.9,
+          2.71,
+          3.439,
+          4.0951,
+          4.68559,
+          5.21703,
+          5.69533,
+          6.1258,
+          6.51322,
+          6.86189,
+          7.1757,
+          7.45813
+        ]
+      },
+      {
+        "accept_prob": 0.9,
+        "draft_cost_ratio": 0.3,
+        "gammas": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "speedup": [
+          1.46154,
+          1.69375,
+          1.81,
+          1.86141,
+          1.87424,
+          1.86323,
+          1.8372,
+          1.8017,
+          1.76033,
+          1.71547,
+          1.66877,
+          1.62133
+        ],
+        "expected_tokens": [
+          1.9,
+          2.71,
+          3.439,
+          4.0951,
+          4.68559,
+          5.21703,
+          5.69533,
+          6.1258,
+          6.51322,
+          6.86189,
+          7.1757,
+          7.45813
+        ]
+      },
+      {
+        "accept_prob": 0.9,
+        "draft_cost_ratio": 1.0,
+        "gammas": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "speedup": [
+          0.95,
+          0.903333,
+          0.85975,
+          0.81902,
+          0.780932,
+          0.74529,
+          0.711916,
+          0.680644,
+          0.651322,
+          0.623809,
+          0.597975,
+          0.573703
+        ],
+        "expected_tokens": [
+          1.9,
+          2.71,
+          3.439,
+          4.0951,
+          4.68559,
+          5.21703,
+          5.69533,
+          6.1258,
+          6.51322,
+          6.86189,
+          7.1757,
+          7.45813
+        ]
+      }
+    ],
+    "curves_note": "speedup(gamma) = E[N]/(1 + gamma*r), r = draft token cost / target verification call cost"
+  },
+  "specdec_experiment": {
+    "description": "End-to-end speculative decoding on Day 07 MiniGPT (grammar length 16); pure Python, KV cache",
+    "model_info": {
+      "vocab_size": 8,
+      "grammar_length": 16,
+      "num_sequences": 16,
+      "horizon": 14,
+      "target": {
+        "config": {
+          "d_model": 8,
+          "num_heads": 2,
+          "d_ff": 16,
+          "depth": 2
+        },
+        "seed": 0,
+        "steps": 300,
+        "learning_rate": 0.02,
+        "num_parameters": 1352,
+        "train_seconds": 20.0782,
+        "eval": {
+          "loss": 0.0645762,
+          "accuracy_all": 0.966667,
+          "accuracy_deterministic": 1.0,
+          "exact_match_prompt": 1.0,
+          "per_position_accuracy": [
+            0.5,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "position0_nll": 0.914219
+        }
+      },
+      "draft": {
+        "config": {
+          "d_model": 4,
+          "num_heads": 2,
+          "d_ff": 16,
+          "depth": 1
+        },
+        "seed": 0,
+        "steps": 1000,
+        "learning_rate": 0.05,
+        "method": "KL distillation to target (soft labels)",
+        "num_parameters": 324,
+        "train_seconds": 21.0535,
+        "eval": {
+          "loss": 0.254092,
+          "accuracy_all": 0.870833,
+          "accuracy_deterministic": 0.897321,
+          "exact_match_prompt": 0.1875,
+          "per_position_accuracy": [
+            0.5,
+            1.0,
+            1.0,
+            1.0,
+            0.875,
+            0.875,
+            1.0,
+            0.9375,
+            0.9375,
+            0.9375,
+            1.0,
+            0.75,
+            0.8125,
+            0.75,
+            0.6875
+          ],
+          "position0_nll": 0.985351
+        }
+      }
+    },
+    "timing": {
+      "target_step_ms_median": 0.21854,
+      "draft_step_ms_median": 0.0746036,
+      "draft_cost_ratio_r": 0.341372,
+      "repeats": 7,
+      "steps_per_repeat": 14,
+      "context_len": 8,
+      "note": "forward_step 1회 벽시계(중앙값, ms), 컨텍스트 8에서 14스텝 — 실험 길이대"
+    },
+    "greedy_verification": [
+      {
+        "gamma": 1,
+        "prompts": 24,
+        "exact_matches": 24,
+        "all_match": true
+      },
+      {
+        "gamma": 2,
+        "prompts": 24,
+        "exact_matches": 24,
+        "all_match": true
+      },
+      {
+        "gamma": 4,
+        "prompts": 24,
+        "exact_matches": 24,
+        "all_match": true
+      },
+      {
+        "gamma": 8,
+        "prompts": 24,
+        "exact_matches": 24,
+        "all_match": true
+      }
+    ],
+    "losslessness": {
+      "prompt": [
+        0
+      ],
+      "samples": 4000,
+      "gamma": 2,
+      "target_p0": [
+        0.00016137,
+        0.679335,
+        0.300328,
+        0.0132075,
+        1.35983e-05,
+        1.26674e-05,
+        0.00223761,
+        0.00470466
+      ],
+      "speculative_empirical": [
+        0.0,
+        0.676,
+        0.3015,
+        0.01625,
+        0.0,
+        0.0,
+        0.0025,
+        0.00375
+      ],
+      "baseline_empirical": [
+        0.0005,
+        0.691,
+        0.28975,
+        0.0105,
+        0.00025,
+        0.0,
+        0.00225,
+        0.00575
+      ],
+      "tv_speculative_vs_p0": 0.00447724,
+      "tv_baseline_vs_p0": 0.0132978,
+      "tv_speculative_vs_baseline": 0.01775,
+      "max_abs_speculative_vs_p0": 0.00333495
+    },
+    "baseline": {
+      "tokens": 672,
+      "wall_seconds": 0.154731,
+      "wall_ms_per_token": 0.230254
+    },
+    "gamma_sweep": [
+      {
+        "iterations": 373,
+        "emitted": 685,
+        "drafted": 373,
+        "accepted": 312,
+        "acceptance_rate": 0.836461,
+        "tokens_per_iteration": 1.83646,
+        "expected_tokens_uniform_formula": 1.83646,
+        "expected_tokens_positional_product": 1.83646,
+        "position_acceptance": [
+          0.836461
+        ],
+        "per_position_accepted": [
+          312
+        ],
+        "per_position_drafted": [
+          373
+        ],
+        "target_steps_per_token_sequential": 1.08905,
+        "target_verification_calls_per_token": 0.544526,
+        "draft_cost_ratio_measured": 0.341372,
+        "speedup_latency_model": 1.36909,
+        "gamma": 1,
+        "wall_seconds": 0.241399,
+        "wall_ms_per_token": 0.352408,
+        "wall_speedup_sequential": 0.653374
+      },
+      {
+        "iterations": 275,
+        "emitted": 709,
+        "drafted": 550,
+        "accepted": 434,
+        "acceptance_rate": 0.789091,
+        "tokens_per_iteration": 2.57818,
+        "expected_tokens_uniform_formula": 2.41176,
+        "expected_tokens_positional_product": 2.47607,
+        "position_acceptance": [
+          0.858182,
+          0.72
+        ],
+        "per_position_accepted": [
+          236,
+          198
+        ],
+        "per_position_drafted": [
+          275,
+          275
+        ],
+        "target_steps_per_token_sequential": 1.16361,
+        "target_verification_calls_per_token": 0.38787,
+        "draft_cost_ratio_measured": 0.341372,
+        "speedup_latency_model": 1.53213,
+        "gamma": 2,
+        "wall_seconds": 0.257149,
+        "wall_ms_per_token": 0.362692,
+        "wall_speedup_sequential": 0.634847
+      },
+      {
+        "iterations": 224,
+        "emitted": 720,
+        "drafted": 672,
+        "accepted": 496,
+        "acceptance_rate": 0.738095,
+        "tokens_per_iteration": 3.21429,
+        "expected_tokens_uniform_formula": 2.68498,
+        "expected_tokens_positional_product": 2.88727,
+        "position_acceptance": [
+          0.861607,
+          0.736607,
+          0.616071
+        ],
+        "per_position_accepted": [
+          193,
+          165,
+          138
+        ],
+        "per_position_drafted": [
+          224,
+          224,
+          224
+        ],
+        "target_steps_per_token_sequential": 1.24444,
+        "target_verification_calls_per_token": 0.311111,
+        "draft_cost_ratio_measured": 0.341372,
+        "speedup_latency_model": 1.58799,
+        "gamma": 3,
+        "wall_seconds": 0.282407,
+        "wall_ms_per_token": 0.392232,
+        "wall_speedup_sequential": 0.587036
+      },
+      {
+        "iterations": 198,
+        "emitted": 733,
+        "drafted": 792,
+        "accepted": 535,
+        "acceptance_rate": 0.675505,
+        "tokens_per_iteration": 3.70202,
+        "expected_tokens_uniform_formula": 2.64827,
+        "expected_tokens_positional_product": 3.11442,
+        "position_acceptance": [
+          0.883838,
+          0.732323,
+          0.611111,
+          0.474747
+        ],
+        "per_position_accepted": [
+          175,
+          145,
+          121,
+          94
+        ],
+        "per_position_drafted": [
+          198,
+          198,
+          198,
+          198
+        ],
+        "target_steps_per_token_sequential": 1.35061,
+        "target_verification_calls_per_token": 0.270123,
+        "draft_cost_ratio_measured": 0.341372,
+        "speedup_latency_model": 1.56501,
+        "gamma": 4,
+        "wall_seconds": 0.310909,
+        "wall_ms_per_token": 0.424159,
+        "wall_speedup_sequential": 0.542848
+      },
+      {
+        "iterations": 163,
+        "emitted": 757,
+        "drafted": 978,
+        "accepted": 594,
+        "acceptance_rate": 0.607362,
+        "tokens_per_iteration": 4.64417,
+        "expected_tokens_uniform_formula": 2.46923,
+        "expected_tokens_positional_product": 3.49504,
+        "position_acceptance": [
+          0.907975,
+          0.791411,
+          0.662577,
+          0.533742,
+          0.404908,
+          0.343558
+        ],
+        "per_position_accepted": [
+          148,
+          129,
+          108,
+          87,
+          66,
+          56
+        ],
+        "per_position_drafted": [
+          163,
+          163,
+          163,
+          163,
+          163,
+          163
+        ],
+        "target_steps_per_token_sequential": 1.50727,
+        "target_verification_calls_per_token": 0.215324,
+        "draft_cost_ratio_measured": 0.341372,
+        "speedup_latency_model": 1.52356,
+        "gamma": 6,
+        "wall_seconds": 0.358927,
+        "wall_ms_per_token": 0.474145,
+        "wall_speedup_sequential": 0.48562
+      },
+      {
+        "iterations": 170,
+        "emitted": 766,
+        "drafted": 1360,
+        "accepted": 596,
+        "acceptance_rate": 0.438235,
+        "tokens_per_iteration": 4.50588,
+        "expected_tokens_uniform_formula": 1.77904,
+        "expected_tokens_positional_product": 2.94895,
+        "position_acceptance": [
+          0.858824,
+          0.676471,
+          0.564706,
+          0.388235,
+          0.311765,
+          0.276471,
+          0.229412,
+          0.2
+        ],
+        "per_position_accepted": [
+          146,
+          115,
+          96,
+          66,
+          53,
+          47,
+          39,
+          34
+        ],
+        "per_position_drafted": [
+          170,
+          170,
+          170,
+          170,
+          170,
+          170,
+          170,
+          170
+        ],
+        "target_steps_per_token_sequential": 1.99739,
+        "target_verification_calls_per_token": 0.221932,
+        "draft_cost_ratio_measured": 0.341372,
+        "speedup_latency_model": 1.20769,
+        "gamma": 8,
+        "wall_seconds": 0.489803,
+        "wall_ms_per_token": 0.63943,
+        "wall_speedup_sequential": 0.360093
+      }
+    ],
+    "temperature_sweep": [
+      {
+        "temperature": 0.5,
+        "acceptance_rate": 0.741803,
+        "tokens_per_iteration": 3.96721,
+        "iterations": 122,
+        "emitted": 484,
+        "position_acceptance": [
+          0.934426,
+          0.770492,
+          0.688525,
+          0.57377
+        ],
+        "speedup_latency_model": 1.67712,
+        "wall_seconds": 0.187796
+      },
+      {
+        "temperature": 0.7,
+        "acceptance_rate": 0.691406,
+        "tokens_per_iteration": 3.76562,
+        "iterations": 128,
+        "emitted": 482,
+        "position_acceptance": [
+          0.914062,
+          0.742188,
+          0.625,
+          0.484375
+        ],
+        "speedup_latency_model": 1.5919,
+        "wall_seconds": 0.199458
+      },
+      {
+        "temperature": 1.0,
+        "acceptance_rate": 0.680769,
+        "tokens_per_iteration": 3.72308,
+        "iterations": 130,
+        "emitted": 484,
+        "position_acceptance": [
+          0.884615,
+          0.738462,
+          0.623077,
+          0.476923
+        ],
+        "speedup_latency_model": 1.57391,
+        "wall_seconds": 0.203385
+      },
+      {
+        "temperature": 1.3,
+        "acceptance_rate": 0.65,
+        "tokens_per_iteration": 3.6,
+        "iterations": 135,
+        "emitted": 486,
+        "position_acceptance": [
+          0.874074,
+          0.718519,
+          0.585185,
+          0.422222
+        ],
+        "speedup_latency_model": 1.52188,
+        "wall_seconds": 0.208886
+      },
+      {
+        "temperature": 1.6,
+        "acceptance_rate": 0.511146,
+        "tokens_per_iteration": 3.04459,
+        "iterations": 157,
+        "emitted": 478,
+        "position_acceptance": [
+          0.738854,
+          0.56051,
+          0.426752,
+          0.318471
+        ],
+        "speedup_latency_model": 1.28708,
+        "wall_seconds": 0.235379
+      },
+      {
+        "temperature": 2.0,
+        "acceptance_rate": 0.451149,
+        "tokens_per_iteration": 2.8046,
+        "iterations": 174,
+        "emitted": 488,
+        "position_acceptance": [
+          0.729885,
+          0.494253,
+          0.344828,
+          0.235632
+        ],
+        "speedup_latency_model": 1.18563,
+        "wall_seconds": 0.264428
+      }
+    ],
+    "draft_comparison": [
+      {
+        "iterations": 198,
+        "emitted": 733,
+        "drafted": 792,
+        "accepted": 535,
+        "acceptance_rate": 0.675505,
+        "tokens_per_iteration": 3.70202,
+        "expected_tokens_uniform_formula": 2.64827,
+        "expected_tokens_positional_product": 3.11442,
+        "position_acceptance": [
+          0.883838,
+          0.732323,
+          0.611111,
+          0.474747
+        ],
+        "per_position_accepted": [
+          175,
+          145,
+          121,
+          94
+        ],
+        "per_position_drafted": [
+          198,
+          198,
+          198,
+          198
+        ],
+        "target_steps_per_token_sequential": 1.35061,
+        "target_verification_calls_per_token": 0.270123,
+        "draft_cost_ratio_measured": 0.341372,
+        "speedup_latency_model": 1.56501,
+        "name": "distilled_small",
+        "label": "증류한 작은 draft (324 파라미터)",
+        "num_parameters": 324,
+        "gamma": 4,
+        "wall_seconds": 0.313541,
+        "wall_ms_per_token": 0.427751
+      },
+      {
+        "iterations": 598,
+        "emitted": 680,
+        "drafted": 2392,
+        "accepted": 82,
+        "acceptance_rate": 0.0342809,
+        "tokens_per_iteration": 1.13712,
+        "expected_tokens_uniform_formula": 1.0355,
+        "expected_tokens_positional_product": 1.12668,
+        "position_acceptance": [
+          0.125418,
+          0.0100334,
+          0.00167224,
+          0.0
+        ],
+        "per_position_accepted": [
+          75,
+          6,
+          1,
+          0
+        ],
+        "per_position_drafted": [
+          598,
+          598,
+          598,
+          598
+        ],
+        "target_steps_per_token_sequential": 4.39706,
+        "target_verification_calls_per_token": 0.879412,
+        "draft_cost_ratio_measured": 0.341372,
+        "speedup_latency_model": 0.480714,
+        "name": "untrained_small",
+        "label": "학습 전 무작위 draft (같은 구조)",
+        "num_parameters": 324,
+        "gamma": 4,
+        "wall_seconds": 0.882257,
+        "wall_ms_per_token": 1.29744
+      },
+      {
+        "iterations": 144,
+        "emitted": 720,
+        "drafted": 576,
+        "accepted": 576,
+        "acceptance_rate": 1.0,
+        "tokens_per_iteration": 5.0,
+        "expected_tokens_uniform_formula": 5.0,
+        "expected_tokens_positional_product": 5.0,
+        "position_acceptance": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "per_position_accepted": [
+          144,
+          144,
+          144,
+          144
+        ],
+        "per_position_drafted": [
+          144,
+          144,
+          144,
+          144
+        ],
+        "target_steps_per_token_sequential": 1.0,
+        "target_verification_calls_per_token": 0.2,
+        "draft_cost_ratio_measured": 1.0,
+        "speedup_latency_model": 1.0,
+        "name": "target_as_draft",
+        "label": "target 자체를 draft로",
+        "num_parameters": 1352,
+        "gamma": 4,
+        "wall_seconds": 0.330306,
+        "wall_ms_per_token": 0.458758
+      }
+    ],
+    "best_gamma_from_measured": {
+      "gamma": 3,
+      "acceptance_rate": 0.738095,
+      "tokens_per_iteration": 3.21429,
+      "target_steps_per_token_sequential": 1.24444,
+      "draft_cost_ratio": 0.341372,
+      "speedup_latency_model": 1.58799,
+      "formula_from_gamma4_acceptance": {
+        "acceptance_rate": 0.675505,
+        "optimal_gamma": 2,
+        "speedup_latency_model": 1.26687
+      }
+    }
+  },
+  "elapsed_seconds": 52.0565
+}
