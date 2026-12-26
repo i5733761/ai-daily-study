@@ -61,6 +61,9 @@ python3 day11/experiment.py
 
 # Day 12 실습: Speculative Decoding — draft 제안 + target 검증, lossless rejection sampling
 python3 day12/experiment.py
+
+# Day 13 실습: PagedAttention · continuous batching — 블록 KV Cache·COW 접두사 공유·서빙 스케줄링
+python3 day13/experiment.py
 ```
 
 특정 Day만 실행하려면 해당 폴더를 지정합니다.
@@ -88,9 +91,11 @@ python3 -m pytest day11 -q
 python3 -m unittest discover -s day11 -t . -v
 python3 -m pytest day12 -q
 python3 -m unittest discover -s day12 -t . -v
+python3 -m pytest day13 -q
+python3 -m unittest discover -s day13 -t . -v
 ```
 
-Day 02~Day 12 그림을 다시 그리려면(선택):
+Day 02~Day 13 그림을 다시 그리려면(선택):
 
 ```bash
 python3 -m pip install matplotlib
@@ -116,6 +121,8 @@ python3 day11/experiment.py      # results/day11_results.json 갱신 (약 12초)
 python3 day11/plot_results.py    # day11/figures/*.png 다시 생성
 python3 day12/experiment.py      # results/day12_results.json 갱신 (약 52초)
 python3 day12/plot_results.py    # day12/figures/*.png 다시 생성
+python3 day13/experiment.py      # results/day13_results.json 갱신 (약 1초)
+python3 day13/plot_results.py    # day13/figures/*.png 다시 생성
 ```
 
 ## 일별 학습 로그
@@ -134,8 +141,9 @@ python3 day12/plot_results.py    # day12/figures/*.png 다시 생성
 | 10 | 2026-12-23 | GQA · MQA — KV 헤드 공유: KV 캐시 메모리·디코딩 비용·값 공간 차원·uptraining | [`day10/`](day10/) · [NOTES](day10/NOTES.md) | 68 passed |
 | 11 | 2026-12-24 | KV Cache 양자화(INT8/INT4) — per-token·per-channel·group-wise, 이상치 방향과 어텐션 오차 | [`day11/`](day11/) · [NOTES](day11/NOTES.md) | 78 passed |
 | 12 | 2026-12-25 | Speculative Decoding — draft 제안 + target 검증, lossless rejection sampling, 속도 산술 | [`day12/`](day12/) · [NOTES](day12/NOTES.md) | 91 passed |
+| 13 | 2026-12-26 | PagedAttention · continuous batching — 블록 KV Cache, copy-on-write 접두사 공유, 서빙 스케줄링 | [`day13/`](day13/) · [NOTES](day13/NOTES.md) | 72 passed |
 
-전체 830개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
+전체 902개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
 
 ## 실험 결과 요약 (Day 02)
 
@@ -743,6 +751,71 @@ target(1352p, loss 0.0646) + target 분포에 KL 증류한 작은 draft(324p, lo
 
 ![Speculative Decoding 속도 모델과 MiniGPT 측정](day12/figures/day12_specdec_speedup.png)
 
+## 실험 결과 요약 (Day 13)
+
+여러 요청이 동시에 쓰는 KV Cache 메모리를 `block_size` 슬롯짜리 물리 블록으로 쪼개고, 시퀀스는 블록 테이블로만
+가리키게 한 **PagedAttention**입니다. `fork()`는 블록을 참조 카운트로 공유하고 경계 부분 블록만 copy-on-write로
+복사합니다. 서빙은 static batching(배치가 끝나야 다음 배치)과 **continuous batching**(요청이 끝나면 다음 스텝에
+바로 슬롯을 채움)을 이산 시뮬레이션으로 비교했습니다.
+
+### 1) 블록 페이징 vs 연속 예약 — 요청 256개, 총 67,199토큰
+
+로그정규 길이(중앙값 200, σ 0.85, [16, 1024], 총 67,199토큰, 평균 262.5, p95 672), 물리 풀 = 256 × 1024 = 262,144슬롯.
+
+- Naive 최대 1024 예약: 유효율 **25.63%** (낭비 74.37%), p95 672 예약도 유효율 39.06%.
+
+| 블록 B | 할당 블록 | 할당 슬롯 | 내부 단편화 | 유효율 | 풀 사용률 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 8 | 8,507 | 68,056 | 857 | 98.74% | 25.96% |
+| **16** | **4,314** | **69,024** | **1,825** | **97.36%** | **26.33%** |
+| 32 | 2,227 | 71,264 | 4,065 | 94.30% | 27.19% |
+| 64 | 1,176 | 75,264 | 8,065 | 89.28% | 28.71% |
+| 256 | 392 | 100,352 | 33,153 | 66.96% | 38.28% |
+| 512 | 289 | 147,968 | 80,769 | 45.41% | 56.45% |
+
+B=16이면 같은 데이터가 풀의 26.33%로 들어갑니다(73.7% 절약). B=1은 낭비 0이지만 블록·테이블 항목이 67,199개로
+B=16(4,314개)의 15.6배 — 블록 크기는 단편화와 메타데이터의 맞바꿈입니다.
+
+### 2) 접두사 공유와 copy-on-write (B=16, 꼬리 64토큰)
+
+| N=256, 접두사 P | 공유 없음 블록 | 블록 공유 | 절약 |
+| ---: | ---: | ---: | ---: |
+| 128 | 3,072 | 1,032 | 66.4% |
+| 512 | 9,216 | 1,056 | 88.5% |
+| 1024 | 17,408 | 1,088 | 93.8% |
+| 2048 | 33,792 | 1,152 | 96.6% |
+
+같은 프롬프트에서 k갈래로 갈라질 때(P=130 → offset 2, G=48): k=8에서 독립 96블록 → fork+COW **40블록**(58.3% 절약,
+이론 최소와 일치). COW 복사는 **k−1회**(마지막 남은 참조는 복사 불필요), 복사한 토큰은 (k−1)×2 = 14개뿐 —
+블록 전체가 아니라 경계 블록에 채워진 슬롯만 복사합니다.
+
+### 3) Paged 어텐션 등가성
+
+- 무작위 K/V 224케이스(B 7종 × 길이 1..32): dense 어텐션과 최대 절대 오차 **0.0** (224/224 비트 동일).
+  남는 슬롯을 1e6으로 오염시킨 161케이스도 오차 0.0 — 길이 이후 슬롯은 읽지 않습니다.
+- Day 07 MiniGPT(1,352 파라미터, seed 2026) 탐욕 디코딩: 프롬프트 5개 × B 5종 = **345회 logits 비교**, 최대 오차 **0.0**, 토큰열 불일치 0.
+- 프롬프트 prefill 한 번 + fork 두 갈래(COW)를 실제 K/V로: B=2,4,8,16 모두 logits 최대 오차 **0.0**, 갈래당 COW 1회.
+
+### 4) Continuous batching vs static batching
+
+오프라인(요청 128개 동시 도착, 총 33,695토큰, 평균 263.2, p95 746.5):
+
+| max_batch | static 스텝 (점유율) | continuous 스텝 (점유율) | 스텝 비 | static 평균/p95 지연 | continuous 평균/p95 지연 |
+| ---: | --- | --- | ---: | --- | --- |
+| 4 | 16,384 (0.514) | 8,552 (0.985) | 1.92× | 8,004 / 15,739 | 4,171 / 8,134 |
+| 8 | 10,794 (0.390) | 4,575 (0.921) | 2.36× | 5,086 / 10,044 | 2,097 / 4,050 |
+| **16** | **6,435 (0.327)** | **2,473 (0.852)** | **2.60×** | 3,011 / 5,840 | 1,071 / 2,048 |
+| 32 | 3,836 (0.274) | 1,628 (0.647) | 2.36× | 1,669 / 3,411 | 574 / 1,291 |
+
+- max_batch=16에서 static 5.24 tok/step → continuous **13.63 tok/step** (스텝 하한 2,106에 가까움).
+- B=1과 B=128(전부 한 배치)에서는 두 정책이 같고, static 점유율 하한은 E[L]/max(L) ≈ 0.257입니다.
+- 온라인(포아송 도착, max_batch=32, ρ=0.82, 요청 311개, 3,000스텝): continuous 처리량 **21.36 vs 9.35 tok/step**,
+  평균 지연 **271 vs 2,600스텝**(p95 856 vs 5,210), 슬롯 점유율 0.668 vs 0.292.
+
+![Paged KV Cache 메모리와 접두사 공유](day13/figures/day13_paged_memory.png)
+
+![Continuous batching vs static batching](day13/figures/day13_continuous_batching.png)
+
 ## 폴더 구조
 
 ```
@@ -891,6 +964,19 @@ target(1352p, loss 0.0646) + target 분포에 KL 증류한 작은 draft(324p, lo
     └── figures/
         ├── day12_rejection_sampling.png
         └── day12_specdec_speedup.png
+└── day13/
+    ├── paged.py                  # BlockAllocator·PagedSequence(COW)·PagedKVCache·paged_attention·MiniGPT paged_forward_step
+    ├── scheduler.py              # lognormal_lengths·poisson_arrivals·simulate_static·simulate_continuous·completion_curve
+    ├── experiment.py             # 메모리·접두사 공유·어텐션 등가성·배칭 실험, 결과 JSON 저장
+    ├── plot_results.py           # 그림 생성(matplotlib, 선택)
+    ├── test_paged.py             # 할당자·블록 테이블·COW·paged 어텐션·MiniGPT 등가성 테스트
+    ├── test_scheduler.py         # 통계·워크로드 생성·static/continuous 시뮬레이션·완료 곡선 테스트
+    ├── test_experiment.py        # 실험 도우미·네 실험 함수·저장 JSON/그림 검증 (day13 합계 72개)
+    ├── NOTES.md                  # 수식 정리와 실험 해석
+    ├── results/day13_results.json
+    └── figures/
+        ├── day13_paged_memory.png
+        └── day13_continuous_batching.png
 ```
 
 각 Day 폴더는 같은 구성(구현 `.py`, 테스트, `NOTES.md`)을 따릅니다.
