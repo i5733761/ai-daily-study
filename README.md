@@ -64,6 +64,9 @@ python3 day12/experiment.py
 
 # Day 13 실습: PagedAttention · continuous batching — 블록 KV Cache·COW 접두사 공유·서빙 스케줄링
 python3 day13/experiment.py
+
+# Day 14 실습: FlashAttention — 타일 어텐션·online softmax·causal 타일 건너뛰기·HBM IO 산술
+python3 day14/experiment.py
 ```
 
 특정 Day만 실행하려면 해당 폴더를 지정합니다.
@@ -93,9 +96,11 @@ python3 -m pytest day12 -q
 python3 -m unittest discover -s day12 -t . -v
 python3 -m pytest day13 -q
 python3 -m unittest discover -s day13 -t . -v
+python3 -m pytest day14 -q
+python3 -m unittest discover -s day14 -t . -v
 ```
 
-Day 02~Day 13 그림을 다시 그리려면(선택):
+Day 02~Day 14 그림을 다시 그리려면(선택):
 
 ```bash
 python3 -m pip install matplotlib
@@ -123,6 +128,8 @@ python3 day12/experiment.py      # results/day12_results.json 갱신 (약 52초)
 python3 day12/plot_results.py    # day12/figures/*.png 다시 생성
 python3 day13/experiment.py      # results/day13_results.json 갱신 (약 1초)
 python3 day13/plot_results.py    # day13/figures/*.png 다시 생성
+python3 day14/experiment.py      # results/day14_results.json 갱신 (약 8초)
+python3 day14/plot_results.py    # day14/figures/*.png 다시 생성
 ```
 
 ## 일별 학습 로그
@@ -142,8 +149,9 @@ python3 day13/plot_results.py    # day13/figures/*.png 다시 생성
 | 11 | 2026-12-24 | KV Cache 양자화(INT8/INT4) — per-token·per-channel·group-wise, 이상치 방향과 어텐션 오차 | [`day11/`](day11/) · [NOTES](day11/NOTES.md) | 78 passed |
 | 12 | 2026-12-25 | Speculative Decoding — draft 제안 + target 검증, lossless rejection sampling, 속도 산술 | [`day12/`](day12/) · [NOTES](day12/NOTES.md) | 91 passed |
 | 13 | 2026-12-26 | PagedAttention · continuous batching — 블록 KV Cache, copy-on-write 접두사 공유, 서빙 스케줄링 | [`day13/`](day13/) · [NOTES](day13/NOTES.md) | 72 passed |
+| 14 | 2026-12-27 | FlashAttention — 타일 어텐션·online softmax·causal 타일 건너뛰기·HBM IO 산술 | [`day14/`](day14/) · [NOTES](day14/NOTES.md) | 75 passed |
 
-전체 902개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
+전체 977개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
 
 ## 실험 결과 요약 (Day 02)
 
@@ -816,6 +824,45 @@ B=16(4,314개)의 15.6배 — 블록 크기는 단편화와 메타데이터의 �
 
 ![Continuous batching vs static batching](day13/figures/day13_continuous_batching.png)
 
+## 실험 결과 요약 (Day 14)
+
+`S = QKᵀ/√d`와 `P = softmax(S)`를 HBM에 만들지 않고, Q·K·V를 타일로 쪼개 SRAM 안에서만 계산하며 softmax 통계를
+**online softmax**로 갱신하는 **FlashAttention**입니다. causal이면 대각선 위 타일을 통째로 건너뛰고, HBM 트래픽·작업 공간은
+산술 모델로 계산했습니다(100 KiB SRAM 예산, fp16).
+
+### 1) 등가성과 online softmax — 근사가 아니다
+
+- 24케이스(N ∈ {16, 64, 256} × B ∈ {1, 4, 16, 64} × causal 유/무, d=16): dense 대비 **최대 절대 오차 8.88e-16**, NaN 0.
+- online softmax의 `(m, l)` 자체도 두-패스 값과 l 상대오차 최대 **2.10e-16**.
+- 재척도(rescaling)는 블록마다가 아니라 **O(log M)번**: N=512에서 키 타일 512개면 행당 **6.03회**(조화수 기대값 H_M−1 = 5.82),
+  32개면 3.02회(기대 3.06). 타일마다 새 최댓값이 오는 구성 최악 순서는 정확히 **M−1 = 31회**(그때도 오차 2.50e-16).
+- `rescale=False` 버그(새 최댓값이 오면 m만 올리고 이전 누적에 `exp(m_old−m_new)`를 안 곱함): B=4에서 상대 L2 오차 **0.476**,
+  B=16 0.419, B=64 0.298. 타일 하나(B=N)면 재척도 0회라 버그도 안 드러납니다.
+- 최댓값을 빼지 않는 naive softmax는 점수가 `log(DBL_MAX) ≈ 709.78`을 넘는 순간 NaN: q_scale=224에서 64행 중 5행,
+  q_scale=512에서 **62/64행 NaN**. online tiled는 같은 입력에서 NaN 0·최대 오차 4.44e-16.
+
+### 2) causal 타일 건너뛰기
+
+- N=1024·B=64: 격자 256타일 중 **136타일만 계산(53.1%)**, 타일 면적 기준 마스크 낭비 5.79%. N=8192·B=64면 50.39%.
+- N=128 검증: dense causal 대비 최대 오차 7.77e-16, 미래 토큰을 교란해도 과거 행 출력 차이 **0.0**(건너뛴 타일은 아예 안 읽음).
+
+### 3) HBM 트래픽과 작업 공간 (산술, SRAM 100 KiB·fp16)
+
+| d | 타일 B | SRAM | N=16384 Flash/표준 | Flash causal/표준 | 표준 S+P (헤드당) | Flash 타일 |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 64 | 128 | 96 KiB | **0.251×** | 0.127× | 1024 MiB | 32 KiB |
+| 128 | 64 | 72 KiB | 0.996× | 0.502× | 1024 MiB | 8 KiB |
+
+- 점근 비율 `d/(2·Bq)`: d=64는 4배 절감, **d=128은 타일이 64×64밖에 안 들어가 트래픽 이득 ≈ 0** (KV 재읽기가 표준의 S·P 왕복과 같아짐).
+  블록 B=128이면 0.50×지만 SRAM 160 KiB로 예산 초과.
+- 작업 공간은 O(N²) → O(1): N=16384에서 표준 S+P가 헤드당 1 GiB — 7B급 32헤드면 레이어당 **32 GiB**, 70B급 64헤드면 **64 GiB**
+  vs FlashAttention 타일 256 KiB/512 KiB.
+- 순수 Python 벽시계는 tiled가 dense보다 1.06~1.07배 **느림** — 속도 이득은 SRAM/HBM 계층이 있는 GPU 커널의 융합에서 나옵니다.
+
+![FlashAttention online softmax — 재척도·안정성·등가성](day14/figures/day14_flashatt_online_softmax.png)
+
+![FlashAttention causal 타일 건너뛰기·HBM IO·작업 공간](day14/figures/day14_flashatt_tiling_io.png)
+
 ## 폴더 구조
 
 ```
@@ -964,7 +1011,7 @@ B=16(4,314개)의 15.6배 — 블록 크기는 단편화와 메타데이터의 �
     └── figures/
         ├── day12_rejection_sampling.png
         └── day12_specdec_speedup.png
-└── day13/
+├── day13/
     ├── paged.py                  # BlockAllocator·PagedSequence(COW)·PagedKVCache·paged_attention·MiniGPT paged_forward_step
     ├── scheduler.py              # lognormal_lengths·poisson_arrivals·simulate_static·simulate_continuous·completion_curve
     ├── experiment.py             # 메모리·접두사 공유·어텐션 등가성·배칭 실험, 결과 JSON 저장
@@ -977,6 +1024,19 @@ B=16(4,314개)의 15.6배 — 블록 크기는 단편화와 메타데이터의 �
     └── figures/
         ├── day13_paged_memory.png
         └── day13_continuous_batching.png
+└── day14/
+    ├── flashatt.py               # dense/naive 참조 어텐션·OnlineSoftmaxRow·tiled_attention·TileStats·오차 지표
+    ├── io_model.py               # SRAM 타일 예산·tile_schedule·표준/Flash HBM 트래픽·작업 공간·조화수
+    ├── experiment.py             # 등가성·재척도·안정성·causal·IO 산술·벽시계 실험, 결과 JSON 저장
+    ├── plot_results.py           # 그림 생성(matplotlib, 선택)
+    ├── test_flashatt.py          # 검증·참조 어텐션·online softmax·타일 어텐션·지표 테스트
+    ├── test_io.py                # SRAM 예산·타일 스케줄·HBM 트래픽·작업 공간 테스트
+    ├── test_experiment.py        # 실험 도우미·여섯 실험 함수·저장 JSON/그림 검증 (day14 합계 75개)
+    ├── NOTES.md                  # 수식 정리와 실험 해석
+    ├── results/day14_results.json
+    └── figures/
+        ├── day14_flashatt_online_softmax.png
+        └── day14_flashatt_tiling_io.png
 ```
 
 각 Day 폴더는 같은 구성(구현 `.py`, 테스트, `NOTES.md`)을 따릅니다.
