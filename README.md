@@ -67,6 +67,9 @@ python3 day13/experiment.py
 
 # Day 14 실습: FlashAttention — 타일 어텐션·online softmax·causal 타일 건너뛰기·HBM IO 산술
 python3 day14/experiment.py
+
+# Day 15 실습: LoRA — 저랭크 어댑터·병합 등가성·랭크 적합·파인튜닝·스펙트럼·메모리 산술
+python3 day15/experiment.py
 ```
 
 특정 Day만 실행하려면 해당 폴더를 지정합니다.
@@ -98,9 +101,11 @@ python3 -m pytest day13 -q
 python3 -m unittest discover -s day13 -t . -v
 python3 -m pytest day14 -q
 python3 -m unittest discover -s day14 -t . -v
+python3 -m pytest day15 -q
+python3 -m unittest discover -s day15 -t . -v
 ```
 
-Day 02~Day 14 그림을 다시 그리려면(선택):
+Day 02~Day 15 그림을 다시 그리려면(선택):
 
 ```bash
 python3 -m pip install matplotlib
@@ -130,6 +135,8 @@ python3 day13/experiment.py      # results/day13_results.json 갱신 (약 1초)
 python3 day13/plot_results.py    # day13/figures/*.png 다시 생성
 python3 day14/experiment.py      # results/day14_results.json 갱신 (약 8초)
 python3 day14/plot_results.py    # day14/figures/*.png 다시 생성
+python3 day15/experiment.py      # results/day15_results.json 갱신 (약 21초)
+python3 day15/plot_results.py    # day15/figures/*.png 다시 생성
 ```
 
 ## 일별 학습 로그
@@ -150,8 +157,9 @@ python3 day14/plot_results.py    # day14/figures/*.png 다시 생성
 | 12 | 2026-12-25 | Speculative Decoding — draft 제안 + target 검증, lossless rejection sampling, 속도 산술 | [`day12/`](day12/) · [NOTES](day12/NOTES.md) | 91 passed |
 | 13 | 2026-12-26 | PagedAttention · continuous batching — 블록 KV Cache, copy-on-write 접두사 공유, 서빙 스케줄링 | [`day13/`](day13/) · [NOTES](day13/NOTES.md) | 72 passed |
 | 14 | 2026-12-27 | FlashAttention — 타일 어텐션·online softmax·causal 타일 건너뛰기·HBM IO 산술 | [`day14/`](day14/) · [NOTES](day14/NOTES.md) | 75 passed |
+| 15 | 2026-12-28 | LoRA — 저랭크 어댑터(ΔW=(α/r)BA)·병합 등가성·랭크 적합·파인튜닝·스펙트럼·메모리 산술 | [`day15/`](day15/) · [NOTES](day15/NOTES.md) | 73 passed |
 
-전체 977개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
+전체 1,050개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
 
 ## 실험 결과 요약 (Day 02)
 
@@ -863,6 +871,66 @@ B=16(4,314개)의 15.6배 — 블록 크기는 단편화와 메타데이터의 �
 
 ![FlashAttention causal 타일 건너뛰기·HBM IO·작업 공간](day14/figures/day14_flashatt_tiling_io.png)
 
+## 실험 결과 요약 (Day 15)
+
+사전학습 가중치 `W`를 동결하고 업데이트만 저랭크 곱 `ΔW = (α/r)·B A`(`B: out×r`, `A: r×in`, `B=0` 초기화)로 제한하는
+**LoRA**입니다. 추론 시에는 `W + (α/r)BA`를 미리 합쳐(merge) 추가 연산을 0으로 만듭니다.
+
+### 1) 병합 등가성 · 초기화 · 기울기
+
+- `B=0` 초기화: `ΔW = 0`, 어댑터 출력 − 기저 출력 = **0.0**. 첫 스텝에서 `∂L/∂A = 0`(A 변화 0.0), `∂L/∂B ≠ 0`(‖grad_B‖ 21.06),
+  두 번째 스텝에서야 `‖grad_A‖ = 90.08`.
+- 어댑터 경로 `xWᵀ + (α/r)(xAᵀ)Bᵀ` vs 병합 경로 `xW_effᵀ`: 최대 절대 차이 **1.33e-15**(상대 L2 1.31e-16).
+  `merge()`는 기저 W를 바꾸지 않고, `unmerge()` 후 출력 차이 0.0. 병합 상태의 `backward()`는 오류로 막힘.
+- 수치 미분 기울기 최대 오차: A 5.96e-09, B 2.23e-09, X 4.18e-09. LoRA 모드에서 기저 `grad_W`·`grad_b`는 정확히 0.
+- `‖ΔW‖_F = ‖BA‖_F·(α/r)` 선형성 편차 0.0, `A→3A, B→B/3` 불변성 2.22e-16.
+
+### 2) 목표 랭크 적합 — Eckart–Young 하한
+
+16×16 선형층, `x ~ N(0,I)`, Adam lr 0.02, 160스텝, 시드 2개. `||ΔW||_F = 1.0`.
+
+| rank r | 파라미터(%) | rank-3 목표 MSE (이론) | 가중치 상대 오차 (이론) | 가우시안 목표 MSE (이론) |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 12.5% | 4.14e-02 (4.17e-02) | 0.8173 (0.8165) | 4.76e-02 (4.64e-02) |
+| 2 | 25.0% | 2.20e-02 (2.08e-02) | 0.5836 (0.5774) | 3.35e-02 (3.28e-02) |
+| 3 | 37.5% | **1.61e-07** (0) | **0.0016** (0) | — |
+| 4 | 50.0% | 4.69e-07 (0) | 0.0027 (0) | 2.15e-02 (1.98e-02) |
+| 8 | 100% | 7.15e-06 (0) | 0.0102 (0) | 5.95e-03 (5.17e-03) |
+| 전체 파인튜닝 | 100% | 4.81e-05 | 0.0272 | 1.85e-05 |
+
+- rank-3 목표는 r=3에서 오차가 0으로 떨어지고, full-rank 가우시안 목표는 파라미터를 전부 써도(r=8) 5.95e-03이 남습니다.
+
+### 3) 파인튜닝(과제 A → B)과 스펙트럼
+
+742p MLP(16→32 tanh→6)를 과제 A로 사전학습(R² 0.940)한 뒤, 기저 가중치에 rank-2·노름 50% 섭동을 준 과제 B에 적응(3시드, 잡음 바닥 0.0025):
+
+| 설정 | 학습 파라미터 | 과제 B MSE | 망각(과제 A 오차 변화) |
+| --- | ---: | ---: | ---: |
+| frozen | 0 (0%) | 0.1337 ± 0.0111 | 0 |
+| 전체 파인튜닝 | 742 (100%) | 0.00651 ± 0.00003 | +0.1308 |
+| LoRA 양층 r=1 | 86 (11.6%) | 0.0283 ± 0.0075 | +0.1016 |
+| LoRA 양층 r=2 | 172 (23.2%) | 0.00853 ± 0.0021 | +0.1185 |
+| LoRA 양층 r=4 | 344 (46.4%) | **0.00333 ± 0.00066** | +0.1276 |
+| LoRA 1층만 r=2 | 96 (12.9%) | 0.0262 ± 0.0074 | +0.1022 |
+| LoRA 2층만 r=2 | 76 (10.2%) | 0.0303 ± 0.0080 | +0.1005 |
+
+- 전체 파인튜닝 ΔW의 상위 2개 특이값 에너지: **1층 78.2%·2층 76.8%** (같은 노름 무작위 행렬 29.4%·51.4%).
+- 망각은 LoRA r=1·층별 +0.10, r=2 +0.12, r=4 +0.13, 전체 +0.13 — 같은 입력 분포에서 두 과제를 비교해 차이가 작습니다.
+
+### 4) 파라미터 · 메모리 · 추론 산술
+
+| 규격 | 전체 파인튜닝 파라미터 (Adam 상태) | LoRA 전체 선형층 r=16 파라미터 (Adam 상태) | Adam 상태 절감 |
+| --- | ---: | ---: | ---: |
+| 4096×4096 한 층 | 16,777,216 | r=8: 65,536 (**0.391%**) | — |
+| GPT-2 small (124.4M) | 124,439,808 (949.4 MB) | 2,654,208 (2.13%, 20.2 MB) | 46.9× (r=8: 93.8×) |
+| 7B급 Llama (6.74B) | 6,738,681,856 (51,412 MB) | 39,976,960 (0.59%, 305 MB) | **168.6×** |
+
+- 추론 오버헤드(병합 전, 7B r=16): 토큰당 39.98M 곱셈-덧셈 = 기본의 0.617% → **병합 후 0**.
+
+![LoRA 랭크 적합·스케일·파라미터 비율](day15/figures/day15_lora_rank_fit.png)
+
+![LoRA 파인튜닝 곡선·파레토·스펙트럼·메모리](day15/figures/day15_lora_finetune_spectrum.png)
+
 ## 폴더 구조
 
 ```
@@ -1024,7 +1092,7 @@ B=16(4,314개)의 15.6배 — 블록 크기는 단편화와 메타데이터의 �
     └── figures/
         ├── day13_paged_memory.png
         └── day13_continuous_batching.png
-└── day14/
+├── day14/
     ├── flashatt.py               # dense/naive 참조 어텐션·OnlineSoftmaxRow·tiled_attention·TileStats·오차 지표
     ├── io_model.py               # SRAM 타일 예산·tile_schedule·표준/Flash HBM 트래픽·작업 공간·조화수
     ├── experiment.py             # 등가성·재척도·안정성·causal·IO 산술·벽시계 실험, 결과 JSON 저장
@@ -1037,6 +1105,19 @@ B=16(4,314개)의 15.6배 — 블록 크기는 단편화와 메타데이터의 �
     └── figures/
         ├── day14_flashatt_online_softmax.png
         └── day14_flashatt_tiling_io.png
+└── day15/
+    ├── lora.py                   # LoRALinear·LoRAMLP·병합/해제·Jacobi 고유값·특이값·저랭크 행렬 생성
+    ├── experiment.py             # 병합 등가성·랭크 적합·파인튜닝/스펙트럼·파라미터/메모리 산술 실험, 결과 JSON 저장
+    ├── plot_results.py           # 그림 생성(matplotlib, 선택)
+    ├── test_lora.py              # 검증·행렬 도우미·순/역전파 수치 미분·병합·저랭크 생성 테스트
+    ├── test_spectrum.py          # Jacobi 고유값·특이값·에너지·Eckart–Young 테스트
+    ├── test_mlp.py               # LoRAMLP 모드별 파라미터 수·수치 미분·Adam 학습·apply_linear 테스트
+    ├── test_experiment.py        # 실험 도우미·축소 실험 함수·저장 JSON/그림 검증 (day15 합계 73개)
+    ├── NOTES.md                  # 수식 정리와 실험 해석
+    ├── results/day15_results.json
+    └── figures/
+        ├── day15_lora_rank_fit.png
+        └── day15_lora_finetune_spectrum.png
 ```
 
 각 Day 폴더는 같은 구성(구현 `.py`, 테스트, `NOTES.md`)을 따릅니다.

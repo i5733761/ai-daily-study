@@ -1,0 +1,1334 @@
+{
+  "meta": {
+    "day": 15,
+    "date": "2026-12-28",
+    "topic": "LoRA — low-rank adaptation, merge equivalence, rank fit, forgetting and spectrum",
+    "elapsed_seconds": 21.3541
+  },
+  "merge_equivalence": {
+    "config": {
+      "in_features": 24,
+      "out_features": 16,
+      "rank": 4,
+      "alpha": 8.0,
+      "scaling": 2.0,
+      "batch": 6,
+      "seed": 2026
+    },
+    "init": {
+      "b_all_zero": true,
+      "delta_norm": 0.0,
+      "forward_diff_vs_merged": 0.0,
+      "forward_diff_vs_base": 0.0
+    },
+    "merge": {
+      "adapter_delta_norm": 11.7767,
+      "max_abs_diff": 1.33227e-15,
+      "relative_l2_diff": 1.3073e-16,
+      "merged_state_max_abs_diff": 1.33227e-15,
+      "unmerged_after_roundtrip_max_abs_diff": 0.0,
+      "base_weight_unchanged": true,
+      "backward_while_merged_raises": true,
+      "is_merged_after_unmerge": false
+    },
+    "grad_check": {
+      "eps": 1e-06,
+      "max_abs_error_A": 5.95722e-09,
+      "max_abs_error_B": 2.22583e-09,
+      "max_abs_error_X": 4.17961e-09,
+      "max_rel_error_A": 2.10055e-07,
+      "max_rel_error_B": 6.11363e-09,
+      "max_rel_error_X": 2.80112e-07
+    },
+    "frozen_base": {
+      "max_abs_grad_W": 0.0,
+      "max_abs_grad_b": 0.0
+    },
+    "first_step": {
+      "step1_grad_A_norm": 0.0,
+      "step1_grad_B_norm": 21.0572,
+      "step1_A_max_change": 0.0,
+      "step1_B_max_change": 0.841126,
+      "step2_grad_A_norm": 90.0812,
+      "step2_grad_B_norm": 21.0572
+    },
+    "scaling": {
+      "rows": [
+        {
+          "alpha": 0.0,
+          "scaling": 0.0,
+          "delta_norm": 0.0,
+          "delta_over_scaling": 0.0
+        },
+        {
+          "alpha": 2.0,
+          "scaling": 0.5,
+          "delta_norm": 2.94417,
+          "delta_over_scaling": 5.88834
+        },
+        {
+          "alpha": 4.0,
+          "scaling": 1.0,
+          "delta_norm": 5.88834,
+          "delta_over_scaling": 5.88834
+        },
+        {
+          "alpha": 8.0,
+          "scaling": 2.0,
+          "delta_norm": 11.7767,
+          "delta_over_scaling": 5.88834
+        },
+        {
+          "alpha": 16.0,
+          "scaling": 4.0,
+          "delta_norm": 23.5533,
+          "delta_over_scaling": 5.88834
+        },
+        {
+          "alpha": 32.0,
+          "scaling": 8.0,
+          "delta_norm": 47.1067,
+          "delta_over_scaling": 5.88834
+        }
+      ],
+      "alpha_zero_delta_norm": 0.0,
+      "delta_minus_scaling_times_BA_max_deviation": 0.0,
+      "rescaling_invariance_max_abs_diff": 2.22045e-16
+    },
+    "parameters": {
+      "base_parameters": 400,
+      "adapter_parameters": 160,
+      "adapter_fraction": 0.4
+    }
+  },
+  "target_rank_fit": {
+    "config": {
+      "dim": 16,
+      "target_rank": 3,
+      "batch": 12,
+      "steps": 160,
+      "lr": 0.02,
+      "seeds": [
+        0,
+        1
+      ],
+      "eval_samples": 256,
+      "target_norm": 1.0,
+      "optimizer": "Adam(beta1=0.9, beta2=0.999, eps=1e-8), LoRA alpha=r (scaling 1)",
+      "note": "bias 없는 선형층, 매 스텝 x~N(0,I) 새 표본. theory_best_mse = Σ_{i>r} σ_i² / dim (Eckart–Young)."
+    },
+    "targets": {
+      "rankk": {
+        "name": "완전 저랭크 목표 (rank 3, 특이값 모두 같음, ||ΔW||_F=1.0)",
+        "singular_values": [
+          0.57735,
+          0.57735,
+          0.57735,
+          8.4924e-09,
+          4.32211e-09,
+          4.21265e-09,
+          3.84375e-09,
+          3.81644e-09
+        ],
+        "frobenius_norm": 1.0,
+        "sum_squared_singular_values": 1.0
+      },
+      "gaussian": {
+        "name": "무작위 full-rank 목표 (가우시안, ||ΔW||_F=1.0)",
+        "singular_values": [
+          0.507716,
+          0.466225,
+          0.338495,
+          0.305143,
+          0.287466,
+          0.249215,
+          0.229478,
+          0.192594
+        ],
+        "frobenius_norm": 1.0,
+        "sum_squared_singular_values": 1.0
+      }
+    },
+    "results": {
+      "rankk": [
+        {
+          "rank": 1,
+          "trainable_params": 32,
+          "param_percent_of_full": 12.5,
+          "test_mse_mean": 0.0414309,
+          "test_mse_std": 0.000613261,
+          "final_train_mse_mean": 0.0528914,
+          "weight_relative_error_mean": 0.817285,
+          "weight_relative_error_std": 0.000119044,
+          "theory_relative_error": 0.816497,
+          "theory_best_mse": 0.0416667
+        },
+        {
+          "rank": 2,
+          "trainable_params": 64,
+          "param_percent_of_full": 25.0,
+          "test_mse_mean": 0.0220266,
+          "test_mse_std": 2.62131e-05,
+          "final_train_mse_mean": 0.0266313,
+          "weight_relative_error_mean": 0.583557,
+          "weight_relative_error_std": 0.00272607,
+          "theory_relative_error": 0.57735,
+          "theory_best_mse": 0.0208333
+        },
+        {
+          "rank": 3,
+          "trainable_params": 96,
+          "param_percent_of_full": 37.5,
+          "test_mse_mean": 1.61422e-07,
+          "test_mse_std": 5.75702e-08,
+          "final_train_mse_mean": 2.41919e-07,
+          "weight_relative_error_mean": 0.00158103,
+          "weight_relative_error_std": 0.000280913,
+          "theory_relative_error": 1.36934e-08,
+          "theory_best_mse": 1.17193e-17
+        },
+        {
+          "rank": 4,
+          "trainable_params": 128,
+          "param_percent_of_full": 50.0,
+          "test_mse_mean": 4.6919e-07,
+          "test_mse_std": 8.96695e-08,
+          "final_train_mse_mean": 4.7534e-07,
+          "weight_relative_error_mean": 0.00269976,
+          "weight_relative_error_std": 0.000234471,
+          "theory_relative_error": 1.07419e-08,
+          "theory_best_mse": 7.21174e-18
+        },
+        {
+          "rank": 6,
+          "trainable_params": 192,
+          "param_percent_of_full": 75.0,
+          "test_mse_mean": 5.45888e-06,
+          "test_mse_std": 2.20545e-06,
+          "final_train_mse_mean": 5.60581e-06,
+          "weight_relative_error_mean": 0.00917001,
+          "weight_relative_error_std": 0.0019646,
+          "theory_relative_error": 8.88599e-09,
+          "theory_best_mse": 4.93505e-18
+        },
+        {
+          "rank": 8,
+          "trainable_params": 256,
+          "param_percent_of_full": 100.0,
+          "test_mse_mean": 7.15492e-06,
+          "test_mse_std": 5.373e-06,
+          "final_train_mse_mean": 1.40343e-05,
+          "weight_relative_error_mean": 0.0102383,
+          "weight_relative_error_std": 0.00497709,
+          "theory_relative_error": 7.04422e-09,
+          "theory_best_mse": 3.10132e-18
+        }
+      ],
+      "gaussian": [
+        {
+          "rank": 1,
+          "trainable_params": 32,
+          "param_percent_of_full": 12.5,
+          "test_mse_mean": 0.04763,
+          "test_mse_std": 0.000420169,
+          "final_train_mse_mean": 0.0452351,
+          "weight_relative_error_mean": 0.869449,
+          "weight_relative_error_std": 0.0060071,
+          "theory_relative_error": 0.861525,
+          "theory_best_mse": 0.046389
+        },
+        {
+          "rank": 2,
+          "trainable_params": 64,
+          "param_percent_of_full": 25.0,
+          "test_mse_mean": 0.0335076,
+          "test_mse_std": 3.30974e-05,
+          "final_train_mse_mean": 0.0341195,
+          "weight_relative_error_mean": 0.730558,
+          "weight_relative_error_std": 0.000538725,
+          "theory_relative_error": 0.724471,
+          "theory_best_mse": 0.0328037
+        },
+        {
+          "rank": 4,
+          "trainable_params": 128,
+          "param_percent_of_full": 50.0,
+          "test_mse_mean": 0.0215313,
+          "test_mse_std": 0.000106251,
+          "final_train_mse_mean": 0.0241477,
+          "weight_relative_error_mean": 0.57712,
+          "weight_relative_error_std": 0.00192617,
+          "theory_relative_error": 0.563177,
+          "theory_best_mse": 0.019823
+        },
+        {
+          "rank": 8,
+          "trainable_params": 256,
+          "param_percent_of_full": 100.0,
+          "test_mse_mean": 0.00595383,
+          "test_mse_std": 3.16369e-05,
+          "final_train_mse_mean": 0.00620932,
+          "weight_relative_error_mean": 0.308897,
+          "weight_relative_error_std": 0.00322791,
+          "theory_relative_error": 0.287525,
+          "theory_best_mse": 0.00516691
+        }
+      ]
+    },
+    "full_finetune": {
+      "rankk": {
+        "trainable_params": 256,
+        "test_mse_mean": 4.80882e-05,
+        "test_mse_std": 1.32352e-05,
+        "weight_relative_error_mean": 0.027163,
+        "final_train_mse_mean": 4.1153e-05
+      },
+      "gaussian": {
+        "trainable_params": 256,
+        "test_mse_mean": 1.85405e-05,
+        "test_mse_std": 3.30567e-06,
+        "weight_relative_error_mean": 0.0170574,
+        "final_train_mse_mean": 1.45818e-05
+      }
+    }
+  },
+  "finetune": {
+    "config": {
+      "in_features": 16,
+      "hidden": 32,
+      "out_features": 6,
+      "pretrain_steps": 300,
+      "adapt_steps": 240,
+      "batch": 10,
+      "lr": 0.01,
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "train_samples": 512,
+      "test_samples": 256,
+      "noise": 0.05,
+      "shift_rank": 2,
+      "shift_scale": 0.5,
+      "optimizer": "Adam(beta1=0.9, beta2=0.999, eps=1e-8)",
+      "task": "과제 A: 무작위 16→32(tanh)→6 MLP 교사 A로 기저 학생을 학습. 과제 B: 기저 학생의 W1, W2 각각에 rank-2·노름 50% 저랭크 섭동을 더한 교사 B. 학습·평가 입력은 둘 다 x~N(0,I) (같은 입력 분포)."
+    },
+    "base_parameters": 742,
+    "base_task_a_mse_mean": 0.0345922,
+    "base_task_b_mse_mean": 0.133661,
+    "teacher_a_output_variance_mean": 0.578263,
+    "base_task_a_r2_mean": 0.940058,
+    "summary": [
+      {
+        "name": "frozen",
+        "layers": {
+          "layer1": "frozen",
+          "layer2": "frozen"
+        },
+        "trainable_params": 0,
+        "trainable_fraction": 0.0,
+        "task_b_mse_mean": 0.133661,
+        "task_b_mse_std": 0.011065,
+        "task_a_mse_before_mean": 0.0345922,
+        "task_a_mse_after_mean": 0.0345922,
+        "task_a_mse_after_std": 0.00220292,
+        "forgetting_mean": 0.0,
+        "forgetting_std": 0.0,
+        "delta_w1_norm_mean": 0.0,
+        "delta_w2_norm_mean": 0.0,
+        "curve": [
+          {
+            "step": 0,
+            "task_b_mse_mean": 0.126096,
+            "task_b_mse_std": 0.0088454
+          }
+        ]
+      },
+      {
+        "name": "full",
+        "layers": {
+          "layer1": "full",
+          "layer2": "full"
+        },
+        "trainable_params": 742,
+        "trainable_fraction": 1.0,
+        "task_b_mse_mean": 0.00650563,
+        "task_b_mse_std": 3.02748e-05,
+        "task_a_mse_before_mean": 0.0345922,
+        "task_a_mse_after_mean": 0.165357,
+        "task_a_mse_after_std": 0.0143606,
+        "forgetting_mean": 0.130765,
+        "forgetting_std": 0.0126077,
+        "delta_w1_norm_mean": 1.78559,
+        "delta_w2_norm_mean": 0.799729,
+        "curve": [
+          {
+            "step": 0,
+            "task_b_mse_mean": 0.126096,
+            "task_b_mse_std": 0.0088454
+          },
+          {
+            "step": 60,
+            "task_b_mse_mean": 0.0115344,
+            "task_b_mse_std": 0.000392769
+          },
+          {
+            "step": 120,
+            "task_b_mse_mean": 0.00965113,
+            "task_b_mse_std": 0.000762635
+          },
+          {
+            "step": 180,
+            "task_b_mse_mean": 0.0086547,
+            "task_b_mse_std": 0.000250217
+          },
+          {
+            "step": 240,
+            "task_b_mse_mean": 0.00641767,
+            "task_b_mse_std": 0.000106481
+          }
+        ]
+      },
+      {
+        "name": "lora_both_r1",
+        "layers": {
+          "layer1": "lora",
+          "layer2": "lora",
+          "rank1": 1,
+          "rank2": 1
+        },
+        "trainable_params": 86,
+        "trainable_fraction": 0.115903,
+        "task_b_mse_mean": 0.0282973,
+        "task_b_mse_std": 0.00752897,
+        "task_a_mse_before_mean": 0.0345922,
+        "task_a_mse_after_mean": 0.136201,
+        "task_a_mse_after_std": 0.0102518,
+        "forgetting_mean": 0.101608,
+        "forgetting_std": 0.00833318,
+        "delta_w1_norm_mean": 1.10439,
+        "delta_w2_norm_mean": 0.770673,
+        "curve": [
+          {
+            "step": 0,
+            "task_b_mse_mean": 0.126096,
+            "task_b_mse_std": 0.0088454
+          },
+          {
+            "step": 60,
+            "task_b_mse_mean": 0.0300414,
+            "task_b_mse_std": 0.00827641
+          },
+          {
+            "step": 120,
+            "task_b_mse_mean": 0.0275213,
+            "task_b_mse_std": 0.00761811
+          },
+          {
+            "step": 180,
+            "task_b_mse_mean": 0.026984,
+            "task_b_mse_std": 0.00777019
+          },
+          {
+            "step": 240,
+            "task_b_mse_mean": 0.0261785,
+            "task_b_mse_std": 0.0075883
+          }
+        ]
+      },
+      {
+        "name": "lora_both_r2",
+        "layers": {
+          "layer1": "lora",
+          "layer2": "lora",
+          "rank1": 2,
+          "rank2": 2
+        },
+        "trainable_params": 172,
+        "trainable_fraction": 0.231806,
+        "task_b_mse_mean": 0.00853264,
+        "task_b_mse_std": 0.00209556,
+        "task_a_mse_before_mean": 0.0345922,
+        "task_a_mse_after_mean": 0.153119,
+        "task_a_mse_after_std": 0.01559,
+        "forgetting_mean": 0.118526,
+        "forgetting_std": 0.0136461,
+        "delta_w1_norm_mean": 1.48866,
+        "delta_w2_norm_mean": 0.76347,
+        "curve": [
+          {
+            "step": 0,
+            "task_b_mse_mean": 0.126096,
+            "task_b_mse_std": 0.0088454
+          },
+          {
+            "step": 60,
+            "task_b_mse_mean": 0.0187754,
+            "task_b_mse_std": 0.00533328
+          },
+          {
+            "step": 120,
+            "task_b_mse_mean": 0.0116169,
+            "task_b_mse_std": 0.00147773
+          },
+          {
+            "step": 180,
+            "task_b_mse_mean": 0.00946096,
+            "task_b_mse_std": 0.000994125
+          },
+          {
+            "step": 240,
+            "task_b_mse_mean": 0.00799957,
+            "task_b_mse_std": 0.00213763
+          }
+        ]
+      },
+      {
+        "name": "lora_both_r4",
+        "layers": {
+          "layer1": "lora",
+          "layer2": "lora",
+          "rank1": 4,
+          "rank2": 4
+        },
+        "trainable_params": 344,
+        "trainable_fraction": 0.463612,
+        "task_b_mse_mean": 0.00332681,
+        "task_b_mse_std": 0.000658524,
+        "task_a_mse_before_mean": 0.0345922,
+        "task_a_mse_after_mean": 0.162227,
+        "task_a_mse_after_std": 0.0148419,
+        "forgetting_mean": 0.127635,
+        "forgetting_std": 0.0132505,
+        "delta_w1_norm_mean": 1.75536,
+        "delta_w2_norm_mean": 0.779494,
+        "curve": [
+          {
+            "step": 0,
+            "task_b_mse_mean": 0.126096,
+            "task_b_mse_std": 0.0088454
+          },
+          {
+            "step": 60,
+            "task_b_mse_mean": 0.011821,
+            "task_b_mse_std": 0.00162703
+          },
+          {
+            "step": 120,
+            "task_b_mse_mean": 0.00720978,
+            "task_b_mse_std": 0.000649145
+          },
+          {
+            "step": 180,
+            "task_b_mse_mean": 0.00468656,
+            "task_b_mse_std": 0.000886069
+          },
+          {
+            "step": 240,
+            "task_b_mse_mean": 0.00323873,
+            "task_b_mse_std": 0.000484561
+          }
+        ]
+      },
+      {
+        "name": "lora_layer1_r2",
+        "layers": {
+          "layer1": "lora",
+          "layer2": "frozen",
+          "rank1": 2,
+          "rank2": 2
+        },
+        "trainable_params": 96,
+        "trainable_fraction": 0.12938,
+        "task_b_mse_mean": 0.0261698,
+        "task_b_mse_std": 0.00737122,
+        "task_a_mse_before_mean": 0.0345922,
+        "task_a_mse_after_mean": 0.136774,
+        "task_a_mse_after_std": 0.0127281,
+        "forgetting_mean": 0.102182,
+        "forgetting_std": 0.0110284,
+        "delta_w1_norm_mean": 1.70868,
+        "delta_w2_norm_mean": 0.0,
+        "curve": [
+          {
+            "step": 0,
+            "task_b_mse_mean": 0.126096,
+            "task_b_mse_std": 0.0088454
+          },
+          {
+            "step": 60,
+            "task_b_mse_mean": 0.0289444,
+            "task_b_mse_std": 0.0085518
+          },
+          {
+            "step": 120,
+            "task_b_mse_mean": 0.0262564,
+            "task_b_mse_std": 0.00713737
+          },
+          {
+            "step": 180,
+            "task_b_mse_mean": 0.025724,
+            "task_b_mse_std": 0.00755566
+          },
+          {
+            "step": 240,
+            "task_b_mse_mean": 0.0250891,
+            "task_b_mse_std": 0.00791275
+          }
+        ]
+      },
+      {
+        "name": "lora_layer2_r2",
+        "layers": {
+          "layer1": "frozen",
+          "layer2": "lora",
+          "rank1": 2,
+          "rank2": 2
+        },
+        "trainable_params": 76,
+        "trainable_fraction": 0.102426,
+        "task_b_mse_mean": 0.0303214,
+        "task_b_mse_std": 0.00803556,
+        "task_a_mse_before_mean": 0.0345922,
+        "task_a_mse_after_mean": 0.135137,
+        "task_a_mse_after_std": 0.0106957,
+        "forgetting_mean": 0.100545,
+        "forgetting_std": 0.00898059,
+        "delta_w1_norm_mean": 0.0,
+        "delta_w2_norm_mean": 1.26294,
+        "curve": [
+          {
+            "step": 0,
+            "task_b_mse_mean": 0.126096,
+            "task_b_mse_std": 0.0088454
+          },
+          {
+            "step": 60,
+            "task_b_mse_mean": 0.0364535,
+            "task_b_mse_std": 0.00676897
+          },
+          {
+            "step": 120,
+            "task_b_mse_mean": 0.0290231,
+            "task_b_mse_std": 0.00733985
+          },
+          {
+            "step": 180,
+            "task_b_mse_mean": 0.0282014,
+            "task_b_mse_std": 0.0079833
+          },
+          {
+            "step": 240,
+            "task_b_mse_mean": 0.0275701,
+            "task_b_mse_std": 0.00762156
+          }
+        ]
+      }
+    ],
+    "seeds": [
+      {
+        "seed": 0,
+        "name": "frozen",
+        "task_b_mse": 0.135024,
+        "task_a_mse_before": 0.0340937,
+        "task_a_mse_after": 0.0340937,
+        "forgetting": 0.0,
+        "trainable_params": 0,
+        "delta_w1_norm": 0.0,
+        "delta_w2_norm": 0.0
+      },
+      {
+        "seed": 0,
+        "name": "full",
+        "task_b_mse": 0.00650939,
+        "task_a_mse_before": 0.0340937,
+        "task_a_mse_after": 0.151316,
+        "forgetting": 0.117223,
+        "trainable_params": 742,
+        "delta_w1_norm": 1.79505,
+        "delta_w2_norm": 0.821695
+      },
+      {
+        "seed": 0,
+        "name": "lora_both_r1",
+        "task_b_mse": 0.035996,
+        "task_a_mse_before": 0.0340937,
+        "task_a_mse_after": 0.127791,
+        "forgetting": 0.0936973,
+        "trainable_params": 86,
+        "delta_w1_norm": 0.968975,
+        "delta_w2_norm": 0.799916
+      },
+      {
+        "seed": 0,
+        "name": "lora_both_r2",
+        "task_b_mse": 0.0105097,
+        "task_a_mse_before": 0.0340937,
+        "task_a_mse_after": 0.140378,
+        "forgetting": 0.106284,
+        "trainable_params": 172,
+        "delta_w1_norm": 1.51876,
+        "delta_w2_norm": 0.858512
+      },
+      {
+        "seed": 0,
+        "name": "lora_both_r4",
+        "task_b_mse": 0.00246049,
+        "task_a_mse_before": 0.0340937,
+        "task_a_mse_after": 0.146165,
+        "forgetting": 0.112071,
+        "trainable_params": 344,
+        "delta_w1_norm": 1.87398,
+        "delta_w2_norm": 0.802133
+      },
+      {
+        "seed": 0,
+        "name": "lora_layer1_r2",
+        "task_b_mse": 0.0343387,
+        "task_a_mse_before": 0.0340937,
+        "task_a_mse_after": 0.123948,
+        "forgetting": 0.0898539,
+        "trainable_params": 96,
+        "delta_w1_norm": 1.57405,
+        "delta_w2_norm": 0.0
+      },
+      {
+        "seed": 0,
+        "name": "lora_layer2_r2",
+        "task_b_mse": 0.0379332,
+        "task_a_mse_before": 0.0340937,
+        "task_a_mse_after": 0.12459,
+        "forgetting": 0.0904964,
+        "trainable_params": 76,
+        "delta_w1_norm": 0.0,
+        "delta_w2_norm": 1.19538
+      },
+      {
+        "seed": 1,
+        "name": "frozen",
+        "task_b_mse": 0.146479,
+        "task_a_mse_before": 0.0375047,
+        "task_a_mse_after": 0.0375047,
+        "forgetting": 0.0,
+        "trainable_params": 0,
+        "delta_w1_norm": 0.0,
+        "delta_w2_norm": 0.0
+      },
+      {
+        "seed": 1,
+        "name": "full",
+        "task_b_mse": 0.00654069,
+        "task_a_mse_before": 0.0375047,
+        "task_a_mse_after": 0.185085,
+        "forgetting": 0.14758,
+        "trainable_params": 742,
+        "delta_w1_norm": 1.79536,
+        "delta_w2_norm": 0.816987
+      },
+      {
+        "seed": 1,
+        "name": "lora_both_r1",
+        "task_b_mse": 0.0308178,
+        "task_a_mse_before": 0.0375047,
+        "task_a_mse_after": 0.150633,
+        "forgetting": 0.113129,
+        "trainable_params": 86,
+        "delta_w1_norm": 1.31415,
+        "delta_w2_norm": 0.556364
+      },
+      {
+        "seed": 1,
+        "name": "lora_both_r2",
+        "task_b_mse": 0.00945605,
+        "task_a_mse_before": 0.0375047,
+        "task_a_mse_after": 0.175072,
+        "forgetting": 0.137567,
+        "trainable_params": 172,
+        "delta_w1_norm": 1.47082,
+        "delta_w2_norm": 0.687296
+      },
+      {
+        "seed": 1,
+        "name": "lora_both_r4",
+        "task_b_mse": 0.00405595,
+        "task_a_mse_before": 0.0375047,
+        "task_a_mse_after": 0.18196,
+        "forgetting": 0.144455,
+        "trainable_params": 344,
+        "delta_w1_norm": 1.66132,
+        "delta_w2_norm": 0.793495
+      },
+      {
+        "seed": 1,
+        "name": "lora_layer1_r2",
+        "task_b_mse": 0.0276939,
+        "task_a_mse_before": 0.0375047,
+        "task_a_mse_after": 0.154124,
+        "forgetting": 0.116619,
+        "trainable_params": 96,
+        "delta_w1_norm": 1.89697,
+        "delta_w2_norm": 0.0
+      },
+      {
+        "seed": 1,
+        "name": "lora_layer2_r2",
+        "task_b_mse": 0.0338231,
+        "task_a_mse_before": 0.0375047,
+        "task_a_mse_after": 0.149801,
+        "forgetting": 0.112296,
+        "trainable_params": 76,
+        "delta_w1_norm": 0.0,
+        "delta_w2_norm": 1.21583
+      },
+      {
+        "seed": 2,
+        "name": "frozen",
+        "task_b_mse": 0.119479,
+        "task_a_mse_before": 0.0321782,
+        "task_a_mse_after": 0.0321782,
+        "forgetting": 0.0,
+        "trainable_params": 0,
+        "delta_w1_norm": 0.0,
+        "delta_w2_norm": 0.0
+      },
+      {
+        "seed": 2,
+        "name": "full",
+        "task_b_mse": 0.00646682,
+        "task_a_mse_before": 0.0321782,
+        "task_a_mse_after": 0.159669,
+        "forgetting": 0.127491,
+        "trainable_params": 742,
+        "delta_w1_norm": 1.76637,
+        "delta_w2_norm": 0.760504
+      },
+      {
+        "seed": 2,
+        "name": "lora_both_r1",
+        "task_b_mse": 0.0180781,
+        "task_a_mse_before": 0.0321782,
+        "task_a_mse_after": 0.130178,
+        "forgetting": 0.0979993,
+        "trainable_params": 86,
+        "delta_w1_norm": 1.03004,
+        "delta_w2_norm": 0.955738
+      },
+      {
+        "seed": 2,
+        "name": "lora_both_r2",
+        "task_b_mse": 0.00563218,
+        "task_a_mse_before": 0.0321782,
+        "task_a_mse_after": 0.143907,
+        "forgetting": 0.111728,
+        "trainable_params": 172,
+        "delta_w1_norm": 1.47639,
+        "delta_w2_norm": 0.744603
+      },
+      {
+        "seed": 2,
+        "name": "lora_both_r4",
+        "task_b_mse": 0.00346399,
+        "task_a_mse_before": 0.0321782,
+        "task_a_mse_after": 0.158557,
+        "forgetting": 0.126378,
+        "trainable_params": 344,
+        "delta_w1_norm": 1.73079,
+        "delta_w2_norm": 0.742855
+      },
+      {
+        "seed": 2,
+        "name": "lora_layer1_r2",
+        "task_b_mse": 0.0164769,
+        "task_a_mse_before": 0.0321782,
+        "task_a_mse_after": 0.13225,
+        "forgetting": 0.100071,
+        "trainable_params": 96,
+        "delta_w1_norm": 1.655,
+        "delta_w2_norm": 0.0
+      },
+      {
+        "seed": 2,
+        "name": "lora_layer2_r2",
+        "task_b_mse": 0.0192079,
+        "task_a_mse_before": 0.0321782,
+        "task_a_mse_after": 0.131021,
+        "forgetting": 0.0988428,
+        "trainable_params": 76,
+        "delta_w1_norm": 0.0,
+        "delta_w2_norm": 1.37761
+      }
+    ]
+  },
+  "spectrum": {
+    "note": "ΔW의 특이값을 프로베니우스 노름으로 나눈 분포(내림차순)와 상위 k 에너지 비율. 대조군은 같은 모양·같은 노름의 가우시안 행렬(시드마다 5개).",
+    "layers": {
+      "layer1": {
+        "shape": [
+          32,
+          16
+        ],
+        "max_rank": 16,
+        "delta_norm_mean": 1.78559,
+        "full_ft_spectrum_normalized_mean": [
+          0.649809,
+          0.599464,
+          0.217722,
+          0.184195,
+          0.176197,
+          0.144838,
+          0.133312,
+          0.121806,
+          0.112214,
+          0.102368,
+          0.0883628,
+          0.0837928,
+          0.0740322,
+          0.0652136,
+          0.0506053,
+          0.0393454
+        ],
+        "random_spectrum_normalized_mean": [
+          0.398678,
+          0.366908,
+          0.341871,
+          0.315175,
+          0.291038,
+          0.272687,
+          0.25233,
+          0.239036,
+          0.21759,
+          0.199941,
+          0.182634,
+          0.164655,
+          0.148234,
+          0.131389,
+          0.113238,
+          0.0947361
+        ],
+        "full_ft_top_energy_mean": {
+          "1": 0.422339,
+          "2": 0.781719,
+          "4": 0.863218,
+          "8": 0.948116
+        },
+        "random_top_energy_mean": {
+          "1": 0.159168,
+          "2": 0.293878,
+          "4": 0.510312,
+          "8": 0.790519
+        }
+      },
+      "layer2": {
+        "shape": [
+          6,
+          32
+        ],
+        "max_rank": 6,
+        "delta_norm_mean": 0.799729,
+        "full_ft_spectrum_normalized_mean": [
+          0.673071,
+          0.559683,
+          0.3051,
+          0.267574,
+          0.202169,
+          0.157527
+        ],
+        "random_spectrum_normalized_mean": [
+          0.543642,
+          0.466547,
+          0.416079,
+          0.363719,
+          0.321402,
+          0.274046
+        ],
+        "full_ft_top_energy_mean": {
+          "1": 0.453127,
+          "2": 0.767801,
+          "4": 0.934167
+        },
+        "random_top_energy_mean": {
+          "1": 0.296261,
+          "2": 0.514266,
+          "4": 0.820505
+        }
+      }
+    }
+  },
+  "efficiency": {
+    "bytes_assumptions": {
+      "adam_state_per_trainable_param": 8,
+      "trainable_per_param": 16,
+      "frozen_base_per_param_fp16": 2
+    },
+    "layer_4096": {
+      "in_features": 4096,
+      "out_features": 4096,
+      "full_params": 16777216,
+      "rows": [
+        {
+          "rank": 1,
+          "full_params": 16777216,
+          "lora_params": 8192,
+          "percent_of_full": 0.0488281,
+          "reduction_factor": 2048.0
+        },
+        {
+          "rank": 2,
+          "full_params": 16777216,
+          "lora_params": 16384,
+          "percent_of_full": 0.0976562,
+          "reduction_factor": 1024.0
+        },
+        {
+          "rank": 4,
+          "full_params": 16777216,
+          "lora_params": 32768,
+          "percent_of_full": 0.195312,
+          "reduction_factor": 512.0
+        },
+        {
+          "rank": 8,
+          "full_params": 16777216,
+          "lora_params": 65536,
+          "percent_of_full": 0.390625,
+          "reduction_factor": 256.0
+        },
+        {
+          "rank": 16,
+          "full_params": 16777216,
+          "lora_params": 131072,
+          "percent_of_full": 0.78125,
+          "reduction_factor": 128.0
+        },
+        {
+          "rank": 32,
+          "full_params": 16777216,
+          "lora_params": 262144,
+          "percent_of_full": 1.5625,
+          "reduction_factor": 64.0
+        },
+        {
+          "rank": 64,
+          "full_params": 16777216,
+          "lora_params": 524288,
+          "percent_of_full": 3.125,
+          "reduction_factor": 32.0
+        },
+        {
+          "rank": 128,
+          "full_params": 16777216,
+          "lora_params": 1048576,
+          "percent_of_full": 6.25,
+          "reduction_factor": 16.0
+        }
+      ]
+    },
+    "architectures": [
+      {
+        "key": "gpt2_small",
+        "name": "GPT-2 small 규격 (d=768, 12층, d_ff=3072, 어휘 50257, 위치 1024, 가중치 공유)",
+        "counts": {
+          "embed": 39383808,
+          "attn_per_layer": 2362368,
+          "ffn_per_layer": 4722432,
+          "per_layer": 7087872,
+          "layers_total": 85054464,
+          "head": 0,
+          "final_ln": 1536,
+          "total": 124439808,
+          "linear_mult_adds_per_token": 84934656
+        },
+        "full_params": 124439808,
+        "full_optimizer_state_mb": 949.4,
+        "full_trainable_memory_mb": 1898.8,
+        "base_fp16_mb": 237.35,
+        "configs": [
+          {
+            "name": "전체 파인튜닝",
+            "kind": "full",
+            "which": "all",
+            "rank": null,
+            "trainable_params": 124439808,
+            "percent_trainable": 100.0,
+            "optimizer_state_mb": 949.4,
+            "trainable_memory_mb": 1898.8,
+            "base_fp16_mb": 0.0,
+            "total_training_memory_mb": 1898.8,
+            "optimizer_reduction_factor": 1.0,
+            "trainable_reduction_factor": 1.0
+          },
+          {
+            "name": "LoRA 쿼리·값(q,v) r=8",
+            "kind": "lora",
+            "which": "q_v",
+            "rank": 8,
+            "trainable_params": 294912,
+            "percent_trainable": 0.236992,
+            "optimizer_state_mb": 2.25,
+            "trainable_memory_mb": 4.5,
+            "base_fp16_mb": 237.35,
+            "total_training_memory_mb": 241.85,
+            "optimizer_reduction_factor": 421.956,
+            "trainable_reduction_factor": 421.956
+          },
+          {
+            "name": "LoRA 쿼리·값(q,v) r=16",
+            "kind": "lora",
+            "which": "q_v",
+            "rank": 16,
+            "trainable_params": 589824,
+            "percent_trainable": 0.473983,
+            "optimizer_state_mb": 4.5,
+            "trainable_memory_mb": 9.0,
+            "base_fp16_mb": 237.35,
+            "total_training_memory_mb": 246.35,
+            "optimizer_reduction_factor": 210.978,
+            "trainable_reduction_factor": 210.978
+          },
+          {
+            "name": "LoRA 어텐션 4행렬 r=8",
+            "kind": "lora",
+            "which": "attn",
+            "rank": 8,
+            "trainable_params": 589824,
+            "percent_trainable": 0.473983,
+            "optimizer_state_mb": 4.5,
+            "trainable_memory_mb": 9.0,
+            "base_fp16_mb": 237.35,
+            "total_training_memory_mb": 246.35,
+            "optimizer_reduction_factor": 210.978,
+            "trainable_reduction_factor": 210.978
+          },
+          {
+            "name": "LoRA 어텐션 4행렬 r=16",
+            "kind": "lora",
+            "which": "attn",
+            "rank": 16,
+            "trainable_params": 1179648,
+            "percent_trainable": 0.947967,
+            "optimizer_state_mb": 9.0,
+            "trainable_memory_mb": 18.0,
+            "base_fp16_mb": 237.35,
+            "total_training_memory_mb": 255.35,
+            "optimizer_reduction_factor": 105.489,
+            "trainable_reduction_factor": 105.489
+          },
+          {
+            "name": "LoRA 전체 선형층 r=8",
+            "kind": "lora",
+            "which": "all",
+            "rank": 8,
+            "trainable_params": 1327104,
+            "percent_trainable": 1.06646,
+            "optimizer_state_mb": 10.125,
+            "trainable_memory_mb": 20.25,
+            "base_fp16_mb": 237.35,
+            "total_training_memory_mb": 257.6,
+            "optimizer_reduction_factor": 93.7679,
+            "trainable_reduction_factor": 93.7679
+          },
+          {
+            "name": "LoRA 전체 선형층 r=16",
+            "kind": "lora",
+            "which": "all",
+            "rank": 16,
+            "trainable_params": 2654208,
+            "percent_trainable": 2.13293,
+            "optimizer_state_mb": 20.25,
+            "trainable_memory_mb": 40.5,
+            "base_fp16_mb": 237.35,
+            "total_training_memory_mb": 277.85,
+            "optimizer_reduction_factor": 46.884,
+            "trainable_reduction_factor": 46.884
+          },
+          {
+            "name": "LoRA 전체 선형층 r=32",
+            "kind": "lora",
+            "which": "all",
+            "rank": 32,
+            "trainable_params": 5308416,
+            "percent_trainable": 4.26585,
+            "optimizer_state_mb": 40.5,
+            "trainable_memory_mb": 81.0,
+            "base_fp16_mb": 237.35,
+            "total_training_memory_mb": 318.35,
+            "optimizer_reduction_factor": 23.442,
+            "trainable_reduction_factor": 23.442
+          }
+        ]
+      },
+      {
+        "key": "llama_7b",
+        "name": "7B급 Llama 규격 (d=4096, 32층, d_ff=11008, 어휘 32000, SwiGLU 3행렬, bias 없음, head 별도)",
+        "counts": {
+          "embed": 131072000,
+          "attn_per_layer": 67108864,
+          "ffn_per_layer": 135266304,
+          "per_layer": 202391552,
+          "layers_total": 6476529664,
+          "head": 131072000,
+          "final_ln": 8192,
+          "total": 6738681856,
+          "linear_mult_adds_per_token": 6476005376
+        },
+        "full_params": 6738681856,
+        "full_optimizer_state_mb": 51412.1,
+        "full_trainable_memory_mb": 102824.0,
+        "base_fp16_mb": 12853.0,
+        "configs": [
+          {
+            "name": "전체 파인튜닝",
+            "kind": "full",
+            "which": "all",
+            "rank": null,
+            "trainable_params": 6738681856,
+            "percent_trainable": 100.0,
+            "optimizer_state_mb": 51412.1,
+            "trainable_memory_mb": 102824.0,
+            "base_fp16_mb": 0.0,
+            "total_training_memory_mb": 102824.0,
+            "optimizer_reduction_factor": 1.0,
+            "trainable_reduction_factor": 1.0
+          },
+          {
+            "name": "LoRA 쿼리·값(q,v) r=8",
+            "kind": "lora",
+            "which": "q_v",
+            "rank": 8,
+            "trainable_params": 4194304,
+            "percent_trainable": 0.0622422,
+            "optimizer_state_mb": 32.0,
+            "trainable_memory_mb": 64.0,
+            "base_fp16_mb": 12853.0,
+            "total_training_memory_mb": 12917.0,
+            "optimizer_reduction_factor": 1606.63,
+            "trainable_reduction_factor": 1606.63
+          },
+          {
+            "name": "LoRA 쿼리·값(q,v) r=16",
+            "kind": "lora",
+            "which": "q_v",
+            "rank": 16,
+            "trainable_params": 8388608,
+            "percent_trainable": 0.124484,
+            "optimizer_state_mb": 64.0,
+            "trainable_memory_mb": 128.0,
+            "base_fp16_mb": 12853.0,
+            "total_training_memory_mb": 12981.0,
+            "optimizer_reduction_factor": 803.313,
+            "trainable_reduction_factor": 803.313
+          },
+          {
+            "name": "LoRA 어텐션 4행렬 r=8",
+            "kind": "lora",
+            "which": "attn",
+            "rank": 8,
+            "trainable_params": 8388608,
+            "percent_trainable": 0.124484,
+            "optimizer_state_mb": 64.0,
+            "trainable_memory_mb": 128.0,
+            "base_fp16_mb": 12853.0,
+            "total_training_memory_mb": 12981.0,
+            "optimizer_reduction_factor": 803.313,
+            "trainable_reduction_factor": 803.313
+          },
+          {
+            "name": "LoRA 어텐션 4행렬 r=16",
+            "kind": "lora",
+            "which": "attn",
+            "rank": 16,
+            "trainable_params": 16777216,
+            "percent_trainable": 0.248969,
+            "optimizer_state_mb": 128.0,
+            "trainable_memory_mb": 256.0,
+            "base_fp16_mb": 12853.0,
+            "total_training_memory_mb": 13109.0,
+            "optimizer_reduction_factor": 401.657,
+            "trainable_reduction_factor": 401.657
+          },
+          {
+            "name": "LoRA 전체 선형층 r=8",
+            "kind": "lora",
+            "which": "all",
+            "rank": 8,
+            "trainable_params": 19988480,
+            "percent_trainable": 0.296623,
+            "optimizer_state_mb": 152.5,
+            "trainable_memory_mb": 305.0,
+            "base_fp16_mb": 12853.0,
+            "total_training_memory_mb": 13158.0,
+            "optimizer_reduction_factor": 337.128,
+            "trainable_reduction_factor": 337.128
+          },
+          {
+            "name": "LoRA 전체 선형층 r=16",
+            "kind": "lora",
+            "which": "all",
+            "rank": 16,
+            "trainable_params": 39976960,
+            "percent_trainable": 0.593246,
+            "optimizer_state_mb": 305.0,
+            "trainable_memory_mb": 610.0,
+            "base_fp16_mb": 12853.0,
+            "total_training_memory_mb": 13463.0,
+            "optimizer_reduction_factor": 168.564,
+            "trainable_reduction_factor": 168.564
+          },
+          {
+            "name": "LoRA 전체 선형층 r=32",
+            "kind": "lora",
+            "which": "all",
+            "rank": 32,
+            "trainable_params": 79953920,
+            "percent_trainable": 1.18649,
+            "optimizer_state_mb": 610.0,
+            "trainable_memory_mb": 1220.0,
+            "base_fp16_mb": 12853.0,
+            "total_training_memory_mb": 14073.0,
+            "optimizer_reduction_factor": 84.2821,
+            "trainable_reduction_factor": 84.2821
+          }
+        ]
+      }
+    ],
+    "inference_overhead": [
+      {
+        "architecture": "gpt2_small",
+        "scope": "전체 선형층",
+        "rank": 8,
+        "base_mults_per_token": 84934656,
+        "unmerged_extra_mults_per_token": 1327104,
+        "unmerged_overhead_percent": 1.5625,
+        "merged_extra_mults_per_token": 0
+      },
+      {
+        "architecture": "gpt2_small",
+        "scope": "전체 선형층",
+        "rank": 16,
+        "base_mults_per_token": 84934656,
+        "unmerged_extra_mults_per_token": 2654208,
+        "unmerged_overhead_percent": 3.125,
+        "merged_extra_mults_per_token": 0
+      },
+      {
+        "architecture": "llama_7b",
+        "scope": "전체 선형층",
+        "rank": 8,
+        "base_mults_per_token": 6476005376,
+        "unmerged_extra_mults_per_token": 19988480,
+        "unmerged_overhead_percent": 0.308654,
+        "merged_extra_mults_per_token": 0
+      },
+      {
+        "architecture": "llama_7b",
+        "scope": "전체 선형층",
+        "rank": 16,
+        "base_mults_per_token": 6476005376,
+        "unmerged_extra_mults_per_token": 39976960,
+        "unmerged_overhead_percent": 0.617309,
+        "merged_extra_mults_per_token": 0
+      }
+    ]
+  }
+}
