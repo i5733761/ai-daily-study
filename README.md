@@ -70,6 +70,9 @@ python3 day14/experiment.py
 
 # Day 15 실습: LoRA — 저랭크 어댑터·병합 등가성·랭크 적합·파인튜닝·스펙트럼·메모리 산술
 python3 day15/experiment.py
+
+# Day 16 실습: Mixture of Experts (MoE) — sparse top-k 라우팅·load balancing·capacity·특화 학습·파라미터 산술
+python3 day16/experiment.py
 ```
 
 특정 Day만 실행하려면 해당 폴더를 지정합니다.
@@ -103,9 +106,11 @@ python3 -m pytest day14 -q
 python3 -m unittest discover -s day14 -t . -v
 python3 -m pytest day15 -q
 python3 -m unittest discover -s day15 -t . -v
+python3 -m pytest day16 -q
+python3 -m unittest discover -s day16 -t . -v
 ```
 
-Day 02~Day 15 그림을 다시 그리려면(선택):
+Day 02~Day 16 그림을 다시 그리려면(선택):
 
 ```bash
 python3 -m pip install matplotlib
@@ -137,6 +142,8 @@ python3 day14/experiment.py      # results/day14_results.json 갱신 (약 8초)
 python3 day14/plot_results.py    # day14/figures/*.png 다시 생성
 python3 day15/experiment.py      # results/day15_results.json 갱신 (약 21초)
 python3 day15/plot_results.py    # day15/figures/*.png 다시 생성
+python3 day16/experiment.py      # results/day16_results.json 갱신 (약 26초)
+python3 day16/plot_results.py    # day16/figures/*.png 다시 생성
 ```
 
 ## 일별 학습 로그
@@ -158,8 +165,9 @@ python3 day15/plot_results.py    # day15/figures/*.png 다시 생성
 | 13 | 2026-12-26 | PagedAttention · continuous batching — 블록 KV Cache, copy-on-write 접두사 공유, 서빙 스케줄링 | [`day13/`](day13/) · [NOTES](day13/NOTES.md) | 72 passed |
 | 14 | 2026-12-27 | FlashAttention — 타일 어텐션·online softmax·causal 타일 건너뛰기·HBM IO 산술 | [`day14/`](day14/) · [NOTES](day14/NOTES.md) | 75 passed |
 | 15 | 2026-12-28 | LoRA — 저랭크 어댑터(ΔW=(α/r)BA)·병합 등가성·랭크 적합·파인튜닝·스펙트럼·메모리 산술 | [`day15/`](day15/) · [NOTES](day15/NOTES.md) | 73 passed |
+| 16 | 2026-12-29 | Mixture of Experts (MoE) — sparse top-k 라우팅·load balancing(aux)·expert capacity와 버리기·특화 학습·파라미터 산술 | [`day16/`](day16/) · [NOTES](day16/NOTES.md) | 94 passed |
 
-전체 1,050개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
+전체 1,144개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
 
 ## 실험 결과 요약 (Day 02)
 
@@ -931,6 +939,70 @@ B=16(4,314개)의 15.6배 — 블록 크기는 단편화와 메타데이터의 �
 
 ![LoRA 파인튜닝 곡선·파레토·스펙트럼·메모리](day15/figures/day15_lora_finetune_spectrum.png)
 
+## 실험 결과 요약 (Day 16)
+
+FFN 하나를 E개의 expert로 늘리고, 토큰마다 gate가 고른 **top-k expert만** 실행하는 **Mixture of Experts (MoE)**입니다
+(Switch Transformer / GShard / Mixtral). 활성 연산은 expert 가중치의 k/E만큼이지만 메모리에는 E개 expert 전부가
+올라가 있어야 합니다. load-balancing 보조 손실 `aux = α·E·Σ f_i·P_i`와 capacity
+`C = ceil(capacity_factor·N·k/E)`로 expert가 넘치면 토큰을 버립니다.
+
+### 1) 라우팅 기초와 load-balancing 보조 손실
+
+N=1024, d=16, E=8, gate `W ~ N(0, 1/d)` (renormalize top-k):
+
+| top-k | max share | 유효 expert exp(H) | aux | 선택된 확률 질량 |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 19.5% | 7.311 | 1.0497 | 0.357 |
+| 2 | 14.7% | 7.897 | 1.0186 | 0.554 |
+| 4 | 12.8% | 7.999 | 1.0008 | 0.796 |
+
+- expert 0에 bias b를 더하면 점유율 12.4%(b=0) → 39.7%(b=1) → 90.8%(b=3) → 100%(b=8), aux는 1.05 → 7.95.
+- 합성 패턴: 균일 1.000 / 확률은 균일한데 배정만 붕괴 1.000 / 배정 붕괴+확률 반반 4.000 / 둘 다 붕괴 8.000.
+- **gate가 정확히 0이면** 동점 tie-break로 전원 expert 0에 가는데 확률이 균일해 **aux = 1.0 그대로**입니다(aux의 맹점).
+- aux만으로 gate를 학습하면(상수 특징 bias, lr 0.5) aux 2.217 → 1.000, 점유율 70.7% → 12.5%, 15스텝에 균형.
+
+### 2) Capacity와 token dropping (E=8, top-1)
+
+| gate (N=1024) | max share | 유효 expert | aux | 필요 cf = 8·max share | 버림률 cf=1.0 | cf=1.25 | cf=2.0 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 직교 (균형) | 13.8% | 7.98 | 1.0024 | 1.10 | **3.03%** | 0% | 0% |
+| 무작위 | 17.8% | 7.65 | 1.0288 | 1.42 | 11.52% | 4.20% | 0% |
+| 쏠림 (bias) | 50.2% | 4.58 | 1.8526 | 4.02 | **45.02%** | 38.77% | 25.20% |
+
+- 직교 gate에서 cf=1.0 버림률은 N=256 6.25% → 1024 3.03% → 4096 1.39% → 16384 0.26% (~1/√N,
+  이항 꼬리 이론 6.58 / 3.30 / 1.65 / 0.82%).
+- 버리기 정책(first / highest_prob / random)은 버리는 **개수**가 같고(461개) 남는 배정의 평균 gate 확률만 다릅니다
+  (highest_prob 0.473 vs first 0.412). expert-choice는 버림 0·부하 완전 균일 대신 cf=1.0에서 토큰의 15.8%가 0 expert.
+
+### 3) 특화 학습 — 군집별 함수 (4군집, 600/400토큰, 300스텝, 시드 3개)
+
+| 설정 | 총p / 활성p | 평가 MSE | 순도 | 1:1 정확도 | NMI |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| dense 8→16→8 | 280 / 280 | 0.0428 ± 0.0036 | — | — | — |
+| dense 8→32→8 | 552 / 552 | 0.0363 ± 0.0032 | — | — | — |
+| MoE top-1 α=0 | 880 / 244 | 0.0170 ± 0.0044 | 83.3% | 79.4% | 0.694 |
+| MoE top-1 α=0.01 | 880 / 244 | **0.0157 ± 0.0022** | 83.2% | 83.2% | 0.717 |
+| MoE top-1 α=0.05 | 880 / 244 | 0.0175 ± 0.0011 | 81.7% | 81.7% | 0.689 |
+| MoE top-1 α=0.2 | 880 / 244 | 0.0258 ± 0.0043 | 73.1% | 73.1% | 0.539 |
+| MoE top-2 α=0.05 | 880 / 456 | **0.0139 ± 0.0035** | 85.1% | 79.5% | 0.720 |
+
+- **붕괴 초기화**(expert 0에 92.6% 쏠림): α=0은 95.9%로 더 쏠리고 expert 3개가 죽음(aux 2.85, NMI 0.090, MSE 0.0456)
+  — 그런데 **순도는 95.9%로 가장 높음**. α=0.05는 균형 회복(aux 1.005, dead 0, NMI 0.528, MSE 0.0243), α=0.2는 과잉 균형(NMI 0.223).
+
+### 4) 파라미터 · 메모리 · 통신 산술
+
+| 규격 | 총 파라미터 | 활성 파라미터 | 활성 비율 | 희소성 | fp16 총/활성 GiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 7B급 Llama dense (E=1) | 6,738,681,856 | 6,738,681,856 | 100.00% | 1.00× | 12.55 / 12.55 |
+| Switch 7B급 (E=8, top-1) | 36,234,076,160 | 5,934,424,064 | 16.38% | 6.11× | 67.49 / 11.05 |
+| Mixtral 8×7B (E=8, top-2) | 46,703,058,944 | 12,880,191,488 | 27.58% | 3.63× | 86.99 / 23.99 |
+
+- Mixtral 규격 all-to-all dispatch: 레이어당 토큰 16 KiB(숨은 상태 8 KiB의 2배), 32층 한 방향 512 KiB·왕복 1 MiB.
+
+![MoE 라우팅·aux·capacity](day16/figures/day16_moe_routing_load.png)
+
+![MoE 특화 학습·붕괴 초기화·파라미터 산술](day16/figures/day16_moe_specialization_efficiency.png)
+
 ## 폴더 구조
 
 ```
@@ -1105,7 +1177,7 @@ B=16(4,314개)의 15.6배 — 블록 크기는 단편화와 메타데이터의 �
     └── figures/
         ├── day14_flashatt_online_softmax.png
         └── day14_flashatt_tiling_io.png
-└── day15/
+├── day15/
     ├── lora.py                   # LoRALinear·LoRAMLP·병합/해제·Jacobi 고유값·특이값·저랭크 행렬 생성
     ├── experiment.py             # 병합 등가성·랭크 적합·파인튜닝/스펙트럼·파라미터/메모리 산술 실험, 결과 JSON 저장
     ├── plot_results.py           # 그림 생성(matplotlib, 선택)
@@ -1118,6 +1190,18 @@ B=16(4,314개)의 15.6배 — 블록 크기는 단편화와 메타데이터의 �
     └── figures/
         ├── day15_lora_rank_fit.png
         └── day15_lora_finetune_spectrum.png
+└── day16/
+    ├── moe.py                    # softmax·top-k·load balancing aux·capacity 버리기·expert-choice·Expert·MoELayer
+    ├── experiment.py             # 라우팅·aux·capacity·특화 학습·파라미터/통신 산술 실험, 결과 JSON 저장
+    ├── plot_results.py           # 그림 생성(matplotlib, 선택)
+    ├── test_routing.py           # softmax·top-k·부하 지표·aux·capacity·expert-choice 테스트
+    ├── test_moe.py               # Expert·MoELayer 순/역전파 수치 미분·renorm gate 기울기 0·capacity 버리기 테스트
+    ├── test_experiment.py        # 실험 도우미·축소 실험 함수·저장 JSON/그림 검증 (day16 합계 94개)
+    ├── NOTES.md                  # 수식 정리와 실험 해석
+    ├── results/day16_results.json
+    └── figures/
+        ├── day16_moe_routing_load.png
+        └── day16_moe_specialization_efficiency.png
 ```
 
 각 Day 폴더는 같은 구성(구현 `.py`, 테스트, `NOTES.md`)을 따릅니다.
