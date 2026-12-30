@@ -73,6 +73,9 @@ python3 day15/experiment.py
 
 # Day 16 실습: Mixture of Experts (MoE) — sparse top-k 라우팅·load balancing·capacity·특화 학습·파라미터 산술
 python3 day16/experiment.py
+
+# Day 17 실습: Speculative Decoding Part 2 — 트리 검증·typical acceptance·엔트로피·7B/70B 대역폭 산술
+python3 day17/experiment.py
 ```
 
 특정 Day만 실행하려면 해당 폴더를 지정합니다.
@@ -108,9 +111,11 @@ python3 -m pytest day15 -q
 python3 -m unittest discover -s day15 -t . -v
 python3 -m pytest day16 -q
 python3 -m unittest discover -s day16 -t . -v
+python3 -m pytest day17 -q
+python3 -m unittest discover -s day17 -t . -v
 ```
 
-Day 02~Day 16 그림을 다시 그리려면(선택):
+Day 02~Day 17 그림을 다시 그리려면(선택):
 
 ```bash
 python3 -m pip install matplotlib
@@ -144,6 +149,8 @@ python3 day15/experiment.py      # results/day15_results.json 갱신 (약 21초)
 python3 day15/plot_results.py    # day15/figures/*.png 다시 생성
 python3 day16/experiment.py      # results/day16_results.json 갱신 (약 26초)
 python3 day16/plot_results.py    # day16/figures/*.png 다시 생성
+python3 day17/experiment.py      # results/day17_results.json 갱신 (약 1초)
+python3 day17/plot_results.py    # day17/figures/*.png 다시 생성
 ```
 
 ## 일별 학습 로그
@@ -166,8 +173,9 @@ python3 day16/plot_results.py    # day16/figures/*.png 다시 생성
 | 14 | 2026-12-27 | FlashAttention — 타일 어텐션·online softmax·causal 타일 건너뛰기·HBM IO 산술 | [`day14/`](day14/) · [NOTES](day14/NOTES.md) | 75 passed |
 | 15 | 2026-12-28 | LoRA — 저랭크 어댑터(ΔW=(α/r)BA)·병합 등가성·랭크 적합·파인튜닝·스펙트럼·메모리 산술 | [`day15/`](day15/) · [NOTES](day15/NOTES.md) | 73 passed |
 | 16 | 2026-12-29 | Mixture of Experts (MoE) — sparse top-k 라우팅·load balancing(aux)·expert capacity와 버리기·특화 학습·파라미터 산술 | [`day16/`](day16/) · [NOTES](day16/NOTES.md) | 94 passed |
+| 17 | 2026-12-30 | Speculative Decoding Part 2 — 트리 검증(tree attention)·typical acceptance·엔트로피/온도·7B/70B HBM 대역폭 roofline 산술 | [`day17/`](day17/) · [NOTES](day17/NOTES.md) | 91 passed |
 
-전체 1,144개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
+전체 1,235개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
 
 ## 실험 결과 요약 (Day 02)
 
@@ -1003,6 +1011,57 @@ N=1024, d=16, E=8, gate `W ~ N(0, 1/d)` (renormalize top-k):
 
 ![MoE 특화 학습·붕괴 초기화·파라미터 산술](day16/figures/day16_moe_specialization_efficiency.png)
 
+## 실험 결과 요약 (Day 17)
+
+Day 12의 Speculative Decoding 기본형(한 줄 γ개 초안 → lossless 거절 샘플링 `min(p,r)` + `norm(max(0,p−r))` 보정,
+`E[N]=(1−a^(γ+1))/(1−a)`)을 이어, **후보 트리 검증(Medusa/SpecInfer 계열)·typical acceptance·엔트로피·
+7B/70B HBM 대역폭 roofline**을 다룹니다. 후보 집합 C 위로 q를 다시 정규화한 제안 `r = q/Σ_C q`에서도
+출력 분포는 정확히 p이고(노드 168개 최대 오차 1.1e−16), 트리의 대가는 노드 수 `b+b²+…+b^d`의 지수 증가입니다.
+
+### 1) 트리 검증과 트리 vs 선형 사슬 (어휘 32, 쌍 40, σ=1.0)
+
+| 구조 | 수락률 a | 깊이 8 E[N] | 노드 수 | 위치당 토큰 |
+| --- | ---: | ---: | ---: | ---: |
+| 선형 (q 전체 샘플 제안, Day 12) | 0.633 | **2.812** | 8 | **0.351** |
+| 트리 b=2 (top-2 제안) | 0.320 | 1.546 | 510 | 0.0030 |
+| 트리 b=4 | 0.437 | 1.885 | 87,380 | ~1e−5 |
+| 트리 b=8 | 0.529 | 2.235 | 19.2M | ~1e−7 |
+| 탐욕 후보 사슬 b=1 | 0.201 | 1.303 | 8 | 0.163 |
+
+- top-b 수락률: σ=1.0에서 b=1 0.20 → b=4 0.44 → b=16 0.60 → b=32(= q 전체 = a_full) 0.63.
+- 같은 위치 예산 8에서 선형 E[N] 2.81 vs 최선 트리 1.53. 연산 바운드 위치당 토큰: 선형 d=1 1.63 vs 트리 최선 0.66.
+  다만 **탐욕 후보 사슬(1.20~1.30)보다는 트리가 낫다** — Medusa/SpecInfer가 후보 트리를 쓰는 이유.
+- tree attention: 각 노드는 접두사 + 자기 조상만 본다(형제·사촌 누수 0, 행 1 개수 = 접두사 + 깊이, 위치 id = 깊이).
+
+### 2) 엔트로피 · typical acceptance
+
+| T (엔트로피 H) | 0.5 (1.59) | 1.0 (2.51) | 1.5 (3.00) | 2.0 (3.20) |
+| --- | ---: | ---: | ---: | ---: |
+| a_full (q 전체 샘플 제안) | 0.507 | 0.668 | 0.747 | **0.818** |
+| a_top1 (탐욕 후보) | 0.257 | 0.230 | 0.136 | **0.101** |
+| a_top4 | 0.462 | 0.464 | 0.365 | 0.296 |
+
+- 엔트로피가 오르면 a_full은 오르고 top-1/top-4는 내린다(퍼진 분포일수록 샘플 제안이 유리, 최빈 후보는 불리).
+- typical acceptance (ε=0.09, δ=0.3, threshold = min(ε, δ·exp(−H))): 수락 0.658(lossless) → **0.792**, γ=4 E[N] 2.62 → 3.43,
+  그러나 **TVD 0.31**(손실). draft가 완벽(σ=0.05, a_full 0.98)해도 TVD 0.14 — 문턱 아래로 잘라낸 target 질량 m≈0.17 때문(`q=p`이면 TVD = m(1−m)).
+
+### 3) 7B/70B HBM 대역폭 roofline (fp16, 배치 1)
+
+| 쌍 | r = P_draft/P_target | 기준선 | α=0.7 최적 γ / 속도비 | α=0.9 최적 γ / 속도비 |
+| --- | ---: | ---: | --- | --- |
+| 7B + 1B (H100) | 0.183 | 248.6 tok/s | γ=3 → **1.63×** (406 tok/s) | γ=7 → 2.49× |
+| 70B + 7B (H100×2) | 0.098 | 48.6 tok/s | γ=4 → **1.99×** | γ=10 → 3.47× |
+| 70B + 1B (H100×2) | 0.018 | 48.6 tok/s | γ=8 → **2.80×** (136 tok/s) | γ=20 → **6.56×** (318 tok/s) |
+
+- ridge point = peak TFLOPs / BW: H100 **295 위치**, A100 153, RTX 4090 164. H100 7B 배치 1은 L=1 4.02 ms → L=256 4.06 ms → L=512 6.97 ms(연산 바운드).
+- 배치가 ridge를 나눠 쓰면: 70B+1B γ=8(L=9, B_max≈32)은 B=64 1.53×, B=128 **0.79×(손해)**; 7B+1B γ=8은 B=64에서 0.94×.
+- KV: 7B MHA 512 KiB/token(배치 32·ctx 2048이면 32 GiB = 가중치의 2.55배), 70B GQA 320 KiB/token(20 GiB).
+  70B fp16 138 GB는 H100 2장(TP=2), 4비트 34.5 GB면 H100 1장 10.3 ms(97 tok/s).
+
+![SpecDec Part 2 트리 검증](day17/figures/day17_tree_verification.png)
+
+![SpecDec Part 2 엔트로피·typical·roofline](day17/figures/day17_typical_bandwidth.png)
+
 ## 폴더 구조
 
 ```
@@ -1202,6 +1261,17 @@ N=1024, d=16, E=8, gate `W ~ N(0, 1/d)` (renormalize top-k):
     └── figures/
         ├── day16_moe_routing_load.png
         └── day16_moe_specialization_efficiency.png
+└── day17/
+    ├── treespec.py               # 제한 제안 거절 샘플링·초안 트리/tree attention·E[N]·typical acceptance·모델/roofline 규격
+    ├── experiment.py             # 트리 무손실성·트리 vs 선형·엔트로피/typical·7B/70B 대역폭 산술 실험, 결과 JSON 저장
+    ├── plot_results.py           # 그림 생성(matplotlib, 선택)
+    ├── test_treespec.py          # 확률 도우미·제한 제안 무손실성·트리 마스크·E[N]·typical·규격/roofline 테스트
+    ├── test_experiment.py        # 실험 도우미·축소/전체 실험 함수·저장 JSON/그림 검증 (day17 합계 91개)
+    ├── NOTES.md                  # 수식 정리와 실험 해석
+    ├── results/day17_results.json
+    └── figures/
+        ├── day17_tree_verification.png
+        └── day17_typical_bandwidth.png
 ```
 
 각 Day 폴더는 같은 구성(구현 `.py`, 테스트, `NOTES.md`)을 따릅니다.
