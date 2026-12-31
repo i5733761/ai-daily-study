@@ -76,6 +76,9 @@ python3 day16/experiment.py
 
 # Day 17 실습: Speculative Decoding Part 2 — 트리 검증·typical acceptance·엔트로피·7B/70B 대역폭 산술
 python3 day17/experiment.py
+
+# Day 18 실습: LLM Weight Quantization(PTQ) — 스케일 배치·활성화 이상치·SmoothQuant·AWQ·GPTQ·메모리/대역폭 산술
+python3 day18/experiment.py
 ```
 
 특정 Day만 실행하려면 해당 폴더를 지정합니다.
@@ -113,9 +116,11 @@ python3 -m pytest day16 -q
 python3 -m unittest discover -s day16 -t . -v
 python3 -m pytest day17 -q
 python3 -m unittest discover -s day17 -t . -v
+python3 -m pytest day18 -q
+python3 -m unittest discover -s day18 -t . -v
 ```
 
-Day 02~Day 17 그림을 다시 그리려면(선택):
+Day 02~Day 18 그림을 다시 그리려면(선택):
 
 ```bash
 python3 -m pip install matplotlib
@@ -151,6 +156,8 @@ python3 day16/experiment.py      # results/day16_results.json 갱신 (약 26초)
 python3 day16/plot_results.py    # day16/figures/*.png 다시 생성
 python3 day17/experiment.py      # results/day17_results.json 갱신 (약 1초)
 python3 day17/plot_results.py    # day17/figures/*.png 다시 생성
+python3 day18/experiment.py      # results/day18_results.json 갱신 (약 36초)
+python3 day18/plot_results.py    # day18/figures/*.png 다시 생성
 ```
 
 ## 일별 학습 로그
@@ -174,8 +181,9 @@ python3 day17/plot_results.py    # day17/figures/*.png 다시 생성
 | 15 | 2026-12-28 | LoRA — 저랭크 어댑터(ΔW=(α/r)BA)·병합 등가성·랭크 적합·파인튜닝·스펙트럼·메모리 산술 | [`day15/`](day15/) · [NOTES](day15/NOTES.md) | 73 passed |
 | 16 | 2026-12-29 | Mixture of Experts (MoE) — sparse top-k 라우팅·load balancing(aux)·expert capacity와 버리기·특화 학습·파라미터 산술 | [`day16/`](day16/) · [NOTES](day16/NOTES.md) | 94 passed |
 | 17 | 2026-12-30 | Speculative Decoding Part 2 — 트리 검증(tree attention)·typical acceptance·엔트로피/온도·7B/70B HBM 대역폭 roofline 산술 | [`day17/`](day17/) · [NOTES](day17/NOTES.md) | 91 passed |
+| 18 | 2026-12-31 | LLM Weight Quantization(PTQ) — 스케일 배치(per-tensor/channel/group)·활성화 이상치·SmoothQuant·AWQ·GPTQ 오차 보상·7B/70B 메모리/대역폭 산술 | [`day18/`](day18/) · [NOTES](day18/NOTES.md) | 107 passed |
 
-전체 1,235개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
+전체 1,342개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
 
 ## 실험 결과 요약 (Day 02)
 
