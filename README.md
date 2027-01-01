@@ -79,6 +79,9 @@ python3 day17/experiment.py
 
 # Day 18 실습: LLM Weight Quantization(PTQ) — 스케일 배치·활성화 이상치·SmoothQuant·AWQ·GPTQ·메모리/대역폭 산술
 python3 day18/experiment.py
+
+# Day 19 실습: DPO vs Bradley-Terry 보상 모델 — 선호 데이터로 정책 직접 최적화·KL-정규화 최적 정책·β 프론티어·기울기 가중치
+python3 day19/experiment.py
 ```
 
 특정 Day만 실행하려면 해당 폴더를 지정합니다.
@@ -118,9 +121,11 @@ python3 -m pytest day17 -q
 python3 -m unittest discover -s day17 -t . -v
 python3 -m pytest day18 -q
 python3 -m unittest discover -s day18 -t . -v
+python3 -m pytest day19 -q
+python3 -m unittest discover -s day19 -t . -v
 ```
 
-Day 02~Day 18 그림을 다시 그리려면(선택):
+Day 02~Day 19 그림을 다시 그리려면(선택):
 
 ```bash
 python3 -m pip install matplotlib
@@ -158,6 +163,8 @@ python3 day17/experiment.py      # results/day17_results.json 갱신 (약 1초)
 python3 day17/plot_results.py    # day17/figures/*.png 다시 생성
 python3 day18/experiment.py      # results/day18_results.json 갱신 (약 36초)
 python3 day18/plot_results.py    # day18/figures/*.png 다시 생성
+python3 day19/experiment.py      # results/day19_results.json 갱신 (약 10초)
+python3 day19/plot_results.py    # day19/figures/*.png 다시 생성
 ```
 
 ## 일별 학습 로그
@@ -182,8 +189,9 @@ python3 day18/plot_results.py    # day18/figures/*.png 다시 생성
 | 16 | 2026-12-29 | Mixture of Experts (MoE) — sparse top-k 라우팅·load balancing(aux)·expert capacity와 버리기·특화 학습·파라미터 산술 | [`day16/`](day16/) · [NOTES](day16/NOTES.md) | 94 passed |
 | 17 | 2026-12-30 | Speculative Decoding Part 2 — 트리 검증(tree attention)·typical acceptance·엔트로피/온도·7B/70B HBM 대역폭 roofline 산술 | [`day17/`](day17/) · [NOTES](day17/NOTES.md) | 91 passed |
 | 18 | 2026-12-31 | LLM Weight Quantization(PTQ) — 스케일 배치(per-tensor/channel/group)·활성화 이상치·SmoothQuant·AWQ·GPTQ 오차 보상·7B/70B 메모리/대역폭 산술 | [`day18/`](day18/) · [NOTES](day18/NOTES.md) | 107 passed |
+| 19 | 2027-01-01 | DPO(Direct Preference Optimization) vs Bradley-Terry 보상 모델 — KL-정규화 최적 정책·β 보상–KL 프론티어·SFT-on-chosen 대조·기울기 가중치 σ(−m)·MarkovLM 자기회귀 정책 | [`day19/`](day19/) · [NOTES](day19/NOTES.md) | 130 passed |
 
-전체 1,342개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
+전체 1,472개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
 
 ## 실험 결과 요약 (Day 02)
 
@@ -1070,6 +1078,157 @@ Day 12의 Speculative Decoding 기본형(한 줄 γ개 초안 → lossless 거�
 
 ![SpecDec Part 2 엔트로피·typical·roofline](day17/figures/day17_typical_bandwidth.png)
 
+## 실험 결과 요약 (Day 18)
+
+Day 11의 KV Cache 양자화(캐시에 담긴 K/V)를 이어, **가중치·활성화의 학습 후 양자화(PTQ)**를 다룹니다.
+스케일을 어디에 두는가(per-tensor / per-channel / per-group g=128), 활성화 이상치를 어떻게 다루는가(SmoothQuant·AWQ),
+반올림 오차를 버리지 않고 어디로 넘기는가(GPTQ), 4비트 가중치가 실제로 몇 바이트이고 GPU에서 몇 배 빨라지는지를
+표준 라이브러리 구현과 합성 실험으로 확인합니다.
+
+### 1) 가중치 양자화 오차 — 스케일 배치 (256×512, 이상치 열 8개 ×16)
+
+| 배치 | INT8 대칭 | INT8 비대칭 | INT4 대칭 | INT4 비대칭 |
+| --- | ---: | ---: | ---: | ---: |
+| per_tensor | 24.45 dB / 8.000 bpp | 24.48 / 8.000 | 5.46 / 4.000 | **−2.92** / 4.000 |
+| per_channel | 30.51 / 8.031 | 32.63 / 8.063 | 7.84 / 4.031 | 8.05 / 4.063 |
+| group 128 | 34.20 / 8.125 | 37.83 / 8.250 | 10.73 / 4.125 | 13.32 / 4.250 |
+| group 64 | 36.63 / 8.250 | 40.90 / 8.500 | 12.98 / 4.250 | 16.28 / 4.500 |
+| group 32 | 39.39 / 8.500 | 43.87 / 9.000 | 15.65 / 4.500 | 19.29 / 5.000 |
+
+- INT4 대칭 SQNR: per_tensor 5.46 → per_channel 7.84 → g128 10.73 → g64 12.98 → g32 15.65 dB.
+  **g128 하나로 per_channel보다 +2.9 dB**, 보조 비트는 0.125비트뿐입니다.
+- 비대칭은 group/per_channel에서 +2.6~3.6 dB 이득이지만, **per_tensor INT4에서는 이상치 열이 min~max를 넓혀
+  offset이 치우쳐 −2.92 dB로 붕괴**(대칭 5.46보다 나쁨)합니다. "블록이 좁을수록 비대칭이 좋다".
+- 비트 스윕(대칭): 비트당 ~6 dB씩 떨어지고 4비트에서 그룹(g=128~32)이 per_tensor보다 +5.3~10.2 dB.
+- 이상치 배율 스윕(INT4 대칭) per_tensor: ×1 10.69 → ×8 **3.88** → ×16 5.46 → ×64 13.22 dB.
+  SQNR은 에너지 가중 비율이라 이상치가 신호 에너지를 독점하면 그 열이 상대적으로 정확해져 회복하지만,
+  최대 절대 오차는 0.166~0.178로 계속 큽니다. g32는 모든 배율에서 15.6~21.6 dB로 일관되게 높습니다.
+- 그룹 크기 스윕(INT4) 대칭/비대칭: g16 18.16/22.39, g32 15.65/19.29, g64 12.98/16.28, g128 10.73/13.32, g256 9.03/10.49 dB.
+
+### 2) 활성화 이상치와 PTQ 방법 (활성화 64토큰×512채널, 이상치 채널 6개)
+
+- 채널별 최대 |x| 상위 6개가 이상치(ch410 32.03 ~ ch506 26.43), 중앙값 2.57 — **최대/중앙값 12.4×**.
+- W8A8 per-tensor 기본 0.0334는 W-only INT8(0.0079)의 **4.2배** 오차. SmoothQuant α=0.5에서 0.0173(+5.7 dB),
+  W per_channel + X per_token에 얹으면 0.0103(+8.0 dB).
+- SmoothQuant α 스윕은 U자: per-tensor 0.0380(α=0) → **0.0173(α=0.5)** → 0.0449(α=1.0).
+- AWQ(INT4 g128, W4A16): α=0.3에서 대칭 0.1288→0.0753, 비대칭 0.1015→0.0597로 **오차 42% 감소**.
+  α→1에서는 그룹 범위가 폭발해 RTN보다 나빠집니다.
+
+| 방법 | 출력 상대 오차 | SQNR |
+| --- | ---: | ---: |
+| W-only INT8 per_channel 대칭 | 0.00787 | 42.08 dB |
+| W-only INT4 g128 대칭 RTN | 0.12883 | 17.80 |
+| W8A8 per-tensor / per-tensor (기본) | 0.03343 | 29.52 |
+| W8A8 per_channel / per_token | 0.02602 | 31.69 |
+| SmoothQuant α=0.5 (W·X per-tensor) | **0.01733** | 35.22 |
+| SmoothQuant α=0.5 (W per_channel, X per_token) | **0.01034** | 39.71 |
+| AWQ INT4 g128 α=0.3 비대칭 | 0.05972 | 24.48 |
+
+### 3) GPTQ 오차 보상 (64×128, AR(1) ρ=0.9 입력 + 이상치 열 4개 ×6)
+
+- 4bit g32: RTN 출력 0.0764 → GPTQ **0.0498** (−35%, +3.7 dB), 가중치 오차는 0.0789 → 0.1098 (+39%).
+  **GPTQ는 "가중치를 더 잘 양자화"하는 게 아니라 출력이 보는 방향으로 오차를 재분배**합니다.
+- 3비트에서도 출력 0.1579 → 0.1096(+3.2 dB), 대칭 4bit g32 0.0909 → 0.0608(+3.5 dB).
+- act_order(per_channel): 출력 0.0651 → 0.0599(+0.7 dB), 가중치 오차는 더 커집니다.
+  damp 0.001 → 0.0567(과소 보정), **0.01 → 0.0498(최선)**, 0.1 → 0.0506.
+
+### 4) 메모리 · 대역폭 산술 (H100 SXM 80GB·3.35 TB/s, 배치 1 디코드)
+
+| 포맷 | 7B 가중치 GB | 7B 토큰/초 (배속) | 70B 가중치 GB | 70B GPU | 70B 토큰/초 (배속) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| fp16 | 13.477 | 248.6 (×1.00) | 137.956 | 2 | 48.6 (×1.00) |
+| INT8 per_channel 대칭 | 6.742 | 496.9 (×2.00) | 69.012 | 1 | 48.5 (×0.9995) |
+| INT4 g128 대칭 | 3.475 | 964.1 (×3.88) | 35.567 | 1 | 94.2 (×1.94) |
+| INT4 g128 비대칭 | 3.580 | 935.8 (×3.76) | 36.645 | 1 | 91.4 (×1.88) |
+| INT3 g128 비대칭 | 2.738 | 1,223.7 (×4.92) | 28.022 | 1 | 119.5 (×2.46) |
+
+- **70B INT8의 함정**: 가중치 바이트는 절반이지만 GPU가 2장→1장이 되어 대역폭도 절반 → 48.5 vs 48.6 tok/s로 **이득 0(×0.9995)**.
+  INT4(35.6 GB, 1장)에서야 ×1.94.
+- 보조 비트의 실체: INT4 g128 대칭 4.125, g128 비대칭 4.25, g32 비대칭 5.0 bpw.
+- KV 등가 컨텍스트(7B MHA 512 KiB/토큰): fp16 25.7k 토큰 → INT4 6.6k 토큰. 가중치를 줄이면 같은 KV 캐시가 상대적으로 일찍 지배합니다.
+
+![Weight Quantization 오차](day18/figures/day18_weight_quant_error.png)
+
+![활성화 이상치·SmoothQuant·대역폭](day18/figures/day18_outlier_smooth_bandwidth.png)
+
+## 실험 결과 요약 (Day 19)
+
+Day 01~18이 경사하강법·옵티마이저·트랜스포머 블록·어텐션·토크나이저·서빙·LoRA·MoE·양자화를 다뤘다면,
+Day 19는 처음으로 **선호 데이터(preference pair)로 모델을 정렬(alignment)하는 문제**를 다룹니다.
+Bradley-Terry(BT) 보상 모델과 DPO(Direct Preference Optimization)를 표준 라이브러리만으로 구현하고,
+tabular contextual bandit과 작은 자기회귀 언어모델(MarkovLM)에서 **KL-정규화 최적 정책 π*_β**와 직접 비교합니다.
+
+- BT 보상 모델: `P(y_w ≻ y_l | x) = σ(r(x,y_w) − r(x,y_l))`, 쌍 손실 `−log σ(m)`.
+- DPO: 암묵적 보상 `r̂_θ = β log(π_θ/π_ref)`, 손실 `−log σ(r̂_w − r̂_l)`, 기울기 가중치 `σ(−m)`.
+  KL-정규화 최적해를 뒤집으면 보상 차이에서 분할 함수 `β log Z(x)`가 상쇄되므로 보상 모델도 RL 루프도 필요 없습니다.
+- softmax 정책에서는 `−p`까지 상쇄되어 그래디언트가 `−β·σ(−m)·(1[k=y_w] − 1[k=y_l])`로 끝납니다.
+
+### 1) BT 보상 모델 vs DPO — 데이터 스케일링 (프롬프트 4×응답 6, 특징 5차원, 베이즈 상한 0.7624)
+
+| N | BT RM 정확도 | DPO 정확도 | BT RM log-loss | BT RM Brier |
+| ---: | ---: | ---: | ---: | ---: |
+| 16 | 0.648 ± 0.037 | 0.517 ± 0.081 | 0.808 | 0.253 |
+| 32 | 0.709 ± 0.039 | 0.638 ± 0.028 | 0.630 | 0.201 |
+| 64 | 0.734 ± 0.025 | 0.650 ± 0.041 | 0.532 | 0.179 |
+| 128 | 0.750 ± 0.007 | 0.725 ± 0.011 | 0.525 | 0.173 |
+| 256 | 0.751 ± 0.010 | 0.736 ± 0.014 | 0.502 | 0.167 |
+| 512 | 0.756 ± 0.008 | 0.747 ± 0.005 | 0.500 | 0.166 |
+| 1024 | 0.758 ± 0.006 | 0.742 ± 0.004 | 0.500 | 0.165 |
+
+- 작은 N에서는 특징을 공유하는 선형 BT RM(파라미터 5개)이 프롬프트별 로짓을 따로 두는 tabular DPO(24개)보다
+  sample-efficient합니다(N=16: 0.648 vs 0.517). N이 커지면 DPO도 상한 근처까지 따라붙습니다(0.742 vs 상한 0.762).
+- BT RM(N=1024): 확률 보정 평균 예측 0.5008 vs 실제 양성 비율 0.496, Brier 0.1648.
+  가중치 복원 코사인 유사도 **0.9972**(MAE 0.0389) — 쌍 선호만으로 5차원 보상을 거의 그대로 복원합니다.
+
+### 2) DPO bandit — 이론 최적 정책과의 일치, β 스윕 (프롬프트 3×응답 4, 학습 3,000쌍)
+
+| β | DPO 기대 보상 | DPO KL | J | J* | J 갭 | TV(π_θ, π*) | held-out 정확도 |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.1 | 1.1988 | 1.1956 | 1.0793 | 1.0793 | 0.00005 | 0.0014 | 0.727 |
+| 0.2 | 1.1767 | 1.0443 | 0.9679 | 0.9689 | 0.00105 | 0.0146 | 0.727 |
+| 0.35 | 1.1025 | 0.7502 | 0.8400 | 0.8440 | 0.00400 | 0.0350 | 0.727 |
+| 0.5 | 1.0201 | 0.5351 | 0.7525 | 0.7583 | 0.00580 | 0.0433 | 0.727 |
+| 0.75 | 0.9036 | 0.3251 | 0.6598 | 0.6660 | 0.00621 | 0.0434 | 0.727 |
+| 1.0 | 0.8161 | 0.2135 | 0.6026 | 0.6081 | 0.00551 | 0.0379 | 0.727 |
+| 1.5 | 0.7005 | 0.1093 | 0.5365 | 0.5406 | 0.00405 | 0.0279 | 0.727 |
+| 2.0 | 0.6305 | 0.0653 | 0.4998 | 0.5029 | 0.00308 | 0.0214 | 0.727 |
+
+- β 8개 모두 목표 갭 0.00005~0.0062, TV 0.0014~0.0434 — DPO 해가 KL-정규화 최적 정책 π*_β에 거의 정확히 닿습니다.
+- β가 커지면 KL(1.196→0.065)과 기대 보상(1.199→0.631)이 함께 줄고, DPO 포인트가 이론적 보상–KL 프론티어 위에 놓입니다.
+  β>0이면 쌍 정확도는 β와 무관(0.727) — β가 바꾸는 것은 확률의 크기입니다.
+- 암묵적 보상 r̂과 참 보상의 상관계수 0.9894(β=1.0), 응답 쌍 18개의 차이 부호 모두 일치.
+
+### 3) MarkovLM — DPO vs SFT-on-chosen (프롬프트 2, 어휘 5, 길이 3, 응답 125개 완전 열거, 파라미터 60개)
+
+| 방법 | 기대 보상 | KL | J | J 갭 | TV(π_θ, π*) | held-out 정확도 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| SFT-on-chosen | 0.972 ± 0.048 | 0.825 | 0.146 | 1.087 | 0.522 | **0.613 ± 0.033** |
+| DPO β=0.25 | 3.743 ± 0.422 | 4.713 | 2.565 | 0.263 | 0.378 | **0.793 ± 0.007** |
+| DPO β=0.5 | 3.360 ± 0.270 | 3.512 | 1.604 | 0.354 | 0.434 | **0.789 ± 0.001** |
+| DPO β=1.0 | 2.335 ± 0.221 | 1.392 | 0.943 | 0.290 | 0.279 | **0.788 ± 0.008** |
+| DPO β=2.0 | 1.410 ± 0.073 | 0.422 | 0.566 | 0.167 | 0.156 | **0.788 ± 0.002** |
+
+- DPO는 SFT-on-chosen보다 held-out 쌍 정확도가 **+17.5%p** 높습니다(0.788~0.793 vs 0.613).
+  chosen만 밀어 올리는 SFT는 rejected를 낮추는 힘이 없어 선호 순위를 잘 못 배웁니다.
+- β=0.5는 100~150스텝에서 0.797 정점 후 250스텝 0.789로 내려앉고 KL은 2.16→3.51로 계속 커집니다 — 표본 400쌍의 잡음에 과최적화.
+  β=0.5·1.0·2.0에서 최종 KL이 이론 최적 KL보다 큽니다(3.51 vs 2.37, 1.39 vs 0.89, 0.42 vs 0.28).
+
+### 4) 기울기 가중치 σ(−m)의 역할 (같은 bandit, 1,500스텝)
+
+| β | 변형 | 기대 보상 | KL | J | J 갭 | TV | 최종 평균 마진 |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.5 | DPO | 1.0201 | 0.535 | 0.7525 | **0.0058** | 0.043 | 0.553 |
+| 0.5 | unweighted | 0.9752 | 0.692 | 0.6292 | **0.1291** | 0.239 | 23.43 |
+| 1.0 | DPO | 0.8161 | 0.214 | 0.6026 | **0.0055** | 0.038 | 0.553 |
+| 1.0 | unweighted | 0.9752 | 0.692 | 0.2832 | **0.3250** | 0.248 | 46.87 |
+
+- unweighted는 마진을 23~47까지 키우며 KL 0.692에서 목표 갭이 되레 커집니다. **σ(−m)가 최적점에서 기울기를 끄는 장치**입니다.
+- 두 변형 모두 held-out 정확도는 0.727로 같습니다 — 순위는 같고 확률의 크기(KL)만 달라집니다.
+
+![BT RM vs DPO](day19/figures/day19_bt_rm_vs_dpo.png)
+
+![DPO 보상–KL 프론티어·MarkovLM 학습](day19/figures/day19_dpo_frontier_sequences.png)
+
 ## 폴더 구조
 
 ```
@@ -1193,7 +1352,7 @@ Day 12의 Speculative Decoding 기본형(한 줄 γ개 초안 → lossless 거�
     └── figures/
         ├── day10_gqa_mqa_structure.png
         └── day10_gqa_quality.png
-└── day11/
+├── day11/
     ├── kvquant.py                # 균일 양자화(대칭·비대칭)·5가지 블록 배치·QuantizedMatrix/KVCache·저장량 공식
     ├── experiment.py             # 양자화 오차·어텐션 오차·품질·메모리 실험, 결과 JSON 저장
     ├── plot_results.py           # 그림 생성(matplotlib, 선택)
@@ -1257,7 +1416,7 @@ Day 12의 Speculative Decoding 기본형(한 줄 γ개 초안 → lossless 거�
     └── figures/
         ├── day15_lora_rank_fit.png
         └── day15_lora_finetune_spectrum.png
-└── day16/
+├── day16/
     ├── moe.py                    # softmax·top-k·load balancing aux·capacity 버리기·expert-choice·Expert·MoELayer
     ├── experiment.py             # 라우팅·aux·capacity·특화 학습·파라미터/통신 산술 실험, 결과 JSON 저장
     ├── plot_results.py           # 그림 생성(matplotlib, 선택)
@@ -1269,7 +1428,7 @@ Day 12의 Speculative Decoding 기본형(한 줄 γ개 초안 → lossless 거�
     └── figures/
         ├── day16_moe_routing_load.png
         └── day16_moe_specialization_efficiency.png
-└── day17/
+├── day17/
     ├── treespec.py               # 제한 제안 거절 샘플링·초안 트리/tree attention·E[N]·typical acceptance·모델/roofline 규격
     ├── experiment.py             # 트리 무손실성·트리 vs 선형·엔트로피/typical·7B/70B 대역폭 산술 실험, 결과 JSON 저장
     ├── plot_results.py           # 그림 생성(matplotlib, 선택)
@@ -1280,6 +1439,27 @@ Day 12의 Speculative Decoding 기본형(한 줄 γ개 초안 → lossless 거�
     └── figures/
         ├── day17_tree_verification.png
         └── day17_typical_bandwidth.png
+├── day18/
+│   ├── quantptq.py             # 대칭/비대칭 균일 양자화·스케일 배치·SmoothQuant·AWQ·GPTQ·메모리/대역폭 산술
+│   ├── experiment.py           # 가중치 오차·활성화 이상치·GPTQ 보상·메모리 산술 실험, 결과 JSON 저장
+│   ├── plot_results.py         # 그림 생성(matplotlib, 선택)
+│   ├── test_quantptq.py        # 양자화·활성화·SmoothQuant·AWQ·GPTQ·산술 테스트
+│   ├── test_experiment.py      # 실험 도우미·네 실험 함수·저장 JSON/그림 검증 (day18 합계 107개)
+│   ├── NOTES.md                # 수식 정리와 실험 해석
+│   ├── results/day18_results.json
+│   └── figures/
+│       ├── day18_weight_quant_error.png
+│       └── day18_outlier_smooth_bandwidth.png
+└── day19/
+    ├── code.py                 # BT 보상 모델·DPO 손실/그래디언트·tabular bandit·MarkovLM·지표
+    ├── experiment.py           # BT vs DPO 스케일링·bandit β 스윕·MarkovLM DPO vs SFT·기울기 가중치 실험
+    ├── plot_results.py         # 그림 생성(matplotlib, 선택)
+    ├── test_day19.py           # 보상 모델·DPO 손실/그래디언트·bandit·MarkovLM·저장 JSON/그림 검증 (day19 합계 130개)
+    ├── NOTES.md                # 수식 정리와 실험 해석
+    ├── results/day19_results.json
+    └── figures/
+        ├── day19_bt_rm_vs_dpo.png
+        └── day19_dpo_frontier_sequences.png
 ```
 
 각 Day 폴더는 같은 구성(구현 `.py`, 테스트, `NOTES.md`)을 따릅니다.
