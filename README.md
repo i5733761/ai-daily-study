@@ -82,6 +82,9 @@ python3 day18/experiment.py
 
 # Day 19 실습: DPO vs Bradley-Terry 보상 모델 — 선호 데이터로 정책 직접 최적화·KL-정규화 최적 정책·β 프론티어·기울기 가중치
 python3 day19/experiment.py
+
+# Day 20 실습: PPO-Clip + GAE + KL 페널티 — 신뢰 영역(ratio clipping)·GAE(λ) 편향–분산·KL-정규화 최적점
+python3 day20/experiment.py
 ```
 
 특정 Day만 실행하려면 해당 폴더를 지정합니다.
@@ -123,9 +126,11 @@ python3 -m pytest day18 -q
 python3 -m unittest discover -s day18 -t . -v
 python3 -m pytest day19 -q
 python3 -m unittest discover -s day19 -t . -v
+python3 -m pytest day20 -q
+python3 -m unittest discover -s day20 -t . -v
 ```
 
-Day 02~Day 19 그림을 다시 그리려면(선택):
+Day 02~Day 20 그림을 다시 그리려면(선택):
 
 ```bash
 python3 -m pip install matplotlib
@@ -165,6 +170,8 @@ python3 day18/experiment.py      # results/day18_results.json 갱신 (약 36초)
 python3 day18/plot_results.py    # day18/figures/*.png 다시 생성
 python3 day19/experiment.py      # results/day19_results.json 갱신 (약 10초)
 python3 day19/plot_results.py    # day19/figures/*.png 다시 생성
+python3 day20/experiment.py      # results/day20_results.json 갱신 (약 15초)
+python3 day20/plot_results.py    # day20/figures/*.png 다시 생성
 ```
 
 ## 일별 학습 로그
@@ -190,8 +197,9 @@ python3 day19/plot_results.py    # day19/figures/*.png 다시 생성
 | 17 | 2026-12-30 | Speculative Decoding Part 2 — 트리 검증(tree attention)·typical acceptance·엔트로피/온도·7B/70B HBM 대역폭 roofline 산술 | [`day17/`](day17/) · [NOTES](day17/NOTES.md) | 91 passed |
 | 18 | 2026-12-31 | LLM Weight Quantization(PTQ) — 스케일 배치(per-tensor/channel/group)·활성화 이상치·SmoothQuant·AWQ·GPTQ 오차 보상·7B/70B 메모리/대역폭 산술 | [`day18/`](day18/) · [NOTES](day18/NOTES.md) | 107 passed |
 | 19 | 2027-01-01 | DPO(Direct Preference Optimization) vs Bradley-Terry 보상 모델 — KL-정규화 최적 정책·β 보상–KL 프론티어·SFT-on-chosen 대조·기울기 가중치 σ(−m)·MarkovLM 자기회귀 정책 | [`day19/`](day19/) · [NOTES](day19/NOTES.md) | 130 passed |
+| 20 | 2027-01-02 | PPO-Clip + GAE + KL 페널티 — 비율 클립 신뢰 영역·고정 배치 다중 에폭 과적합·GAE(λ) 편향–분산(해석적 편향 재귀)·KL 페널티로 KL-정규화 최적 정책 수렴·reward hacking 대조 | [`day20/`](day20/) · [NOTES](day20/NOTES.md) | 118 passed |
 
-전체 1,472개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
+전체 1,590개 테스트가 `unittest`와 `pytest` 양쪽에서 통과합니다.
 
 ## 실험 결과 요약 (Day 02)
 
@@ -1229,6 +1237,69 @@ tabular contextual bandit과 작은 자기회귀 언어모델(MarkovLM)에서 **
 
 ![DPO 보상–KL 프론티어·MarkovLM 학습](day19/figures/day19_dpo_frontier_sequences.png)
 
+## 실험 결과 요약 (Day 20)
+
+Day 19가 선호 데이터로 정책을 직접 최적화하는 DPO를 다뤘다면, Day 20은 **보상(모델)을 받아 정책을 RL로 최적화하는 2단계 파이프라인의 2단계** —
+PPO(Proximal Policy Optimization)의 세 부품 **Clipped surrogate · GAE(λ) · KL 페널티**를 표준 라이브러리만으로 구현합니다.
+
+- PPO-Clip: `ρ = π_θ(a|s)/π_old(a|s)`, `f(ρ, Â) = min(ρÂ, clip(ρ, 1−ε, 1+ε)Â)`, `L = −mean f`.
+  log-확률에 대한 손실 기울기 계수는 unclipped `−ρÂ`, clipped `0` — 클립은 "기울기 스위치"입니다.
+- GAE(λ): `δ_t = r_t + γV(s_{t+1}) − V(s_t)`, `Â_t = δ_t + γλÂ_{t+1}`.
+  critic이 틀렸을 때의 정확한 편향 `B_t(s,a)`를 후진 재귀로 계산해 몬테카를로 편향과 대조합니다.
+- KL 페널티: 보상 페널티 `r − β(log π_old − log π_ref)`(고전 PPO-RLHF)와 손실 `+β KL(π_θ‖π_ref)` 두 방식.
+  최적점은 Day 19의 닫힌 해 `π*_β ∝ π_ref exp(r*/β)`입니다.
+
+### 1) 고정 배치 다중 에폭 — PPO-Clip의 신뢰 영역 (프롬프트 4×응답 5, 관측 잡음 σ=0.8, 같은 40샘플 배치를 40에폭 재사용, 시드 5개)
+
+| 변형 | 참 기대 보상 | 배치 중요도가중 추정 | 과적합 격차 | KL(π_epoch‖π_old) | 엔트로피 | 클립 비율 | 최대 ‖log ρ‖ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| unclipped (클립 없음) | 0.7339 ± 0.0865 | 1.2676 ± 0.1893 | **0.5337** | **1.3287** | **0.2807** | 0.00 | **4.579** |
+| ε=0.5 | 0.5359 ± 0.0412 | 0.8050 ± 0.0866 | 0.2690 | 0.3475 | 1.2620 | 0.59 | 2.180 |
+| ε=0.2 | 0.4712 ± 0.0377 | 0.6614 ± 0.0915 | 0.1903 | 0.1567 | 1.4527 | **0.645** | 1.231 |
+| ε=0.1 | 0.4422 ± 0.0305 | 0.5875 ± 0.0803 | 0.1453 | 0.0969 | 1.5125 | 0.655 | 0.970 |
+
+- 시작(균일 정책) 기대 보상 0.3425, 이론 최적 0.975. 세 클립 변형은 KL 0.10~0.35·엔트로피 1.26~1.51에서 멈추지만
+  unclipped는 KL 1.33·엔트로피 0.28까지 붕괴하고 과적합 격차가 0.534입니다.
+- ε=0.2는 샘플의 64.5%(양의 우위 0.320·음의 우위 0.325)에서 기울기를 껐고, epoch 20 부근에서 참 보상이 포화합니다.
+- 다만 softmax 행을 공유하므로 clip이 비율을 1±ε로 강제하지는 않습니다(ε=0.2인데 최대 |log ρ| 1.23).
+
+### 2) GAE(λ) 편향–분산 (유한 지평 T=4, 상태 2×행동 2, γ=0.9, 궤적 8,000개)
+
+| λ | exact MSE | half 편향 / 분산 / MSE | zero 편향 / 분산 / MSE | noisy 편향 / 분산 / MSE |
+| ---: | ---: | ---: | ---: | ---: |
+| 0.00 | 0.0629 | +0.1605 / 0.0730 / 0.0987 | +0.3218 / 0.1303 / 0.2338 | −0.0275 / 0.1785 / 0.1792 |
+| 0.25 | 0.0699 | +0.1972 / 0.0764 / 0.1153 | +0.3954 / 0.1191 / 0.2755 | −0.0501 / 0.1729 / **0.1754** |
+| 0.50 | 0.0952 | +0.2507 / 0.0977 / 0.1606 | +0.5028 / 0.1262 / 0.3789 | −0.0868 / 0.1871 / 0.1946 |
+| 0.75 | 0.1566 | +0.3266 / 0.1583 / 0.2650 | +0.6555 / 0.1786 / 0.6082 | −0.1432 / 0.2356 / 0.2561 |
+| 0.90 | 0.2278 | +0.3855 / 0.2344 / 0.3830 | +0.7737 / 0.2617 / 0.8603 | −0.1889 / 0.2977 / 0.3334 |
+| 0.95 | 0.2606 | +0.4075 / 0.2706 / 0.4367 | +0.8181 / 0.3043 / 0.9736 | −0.2063 / 0.3274 / 0.3699 |
+| 1.00 | 0.2992 | +0.4309 / 0.3139 / 0.4996 | +0.8651 / 0.3568 / 1.1053 | −0.2250 / 0.3628 / 0.4134 |
+
+- 해석적 편향 재귀 vs 몬테카를로 편향의 최대 차 **0.0033**. exact critic은 편향 0, MSE가 λ=0 0.0629 → λ=1 0.2992.
+- 계통적으로 틀린 half/zero critic은 λ=0이 최선(λ를 키우면 편향이 2~2.7배), 잡음 critic(σ=0.4)은 **λ=0.25에서 MSE 최소 0.1754**.
+
+### 3) PPO + KL 페널티 → KL-정규화 최적 정책 (Day 19와 같은 bandit, 200 iteration × 4에폭, 시드 2개)
+
+| β | PPO 기대 보상 | PPO KL | J* | J 갭 | TV(π, π*) | 엔트로피 |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.1 | 1.1970 | 1.1826 | 1.0793 | 0.00051 | 0.0012 | 0.0291 |
+| 0.2 | 1.1674 | 0.9940 | 0.9689 | 0.00036 | 0.0010 | 0.2287 |
+| 0.35 | 1.0826 | 0.6818 | 0.8440 | 0.00005 | 0.0003 | 0.5644 |
+| 0.5 | 0.9976 | 0.4786 | 0.7583 | **0.00003** | 0.0030 | 0.7886 |
+| 0.75 | 0.8786 | 0.2847 | 0.6660 | 0.00099 | 0.0156 | 1.0098 |
+| 1.0 | 0.7957 | 0.1891 | 0.6081 | 0.00157 | 0.0201 | 1.1160 |
+| 1.5 | 0.6967 | 0.1063 | 0.5406 | 0.00333 | 0.0262 | 1.2086 |
+| 2.0 | 0.6205 | 0.0619 | 0.5029 | 0.00613 | 0.0342 | 1.2716 |
+
+- β 8개 모두 목표 갭 **0.00003~0.0061**, TV 0.0003~0.0342 — PPO+KL이 닫힌 해 π*_β에 거의 정확히 닿습니다(Day 19 DPO와 같은 오더).
+- 대조군(β=0.5 기준): KL 페널티 없음은 보상 1.199(최대)·KL 1.204로 폭주해 **J 갭 0.1612·TV 0.275·엔트로피 0.007**(reward hacking),
+  손실에 KL 직접(`kl_in_loss`)은 J 갭 0.00468·TV 0.030으로 같은 최적점에 도달합니다.
+- β=0.5 학습 곡선: KL 페널티는 갭 0.383 → 0.0099(10 it) → 0.00003(100 it); 페널티 없음은 갭이 0.06(10 it) → 0.161(200 it)로 커집니다.
+
+![PPO-Clip 신뢰 영역](day20/figures/day20_ppo_clip_trust_region.png)
+
+![GAE 편향–분산과 PPO+KL 최적점](day20/figures/day20_gae_kl_optimum.png)
+
 ## 폴더 구조
 
 ```
@@ -1450,16 +1521,27 @@ tabular contextual bandit과 작은 자기회귀 언어모델(MarkovLM)에서 **
 │   └── figures/
 │       ├── day18_weight_quant_error.png
 │       └── day18_outlier_smooth_bandwidth.png
-└── day19/
-    ├── code.py                 # BT 보상 모델·DPO 손실/그래디언트·tabular bandit·MarkovLM·지표
-    ├── experiment.py           # BT vs DPO 스케일링·bandit β 스윕·MarkovLM DPO vs SFT·기울기 가중치 실험
+├── day19/
+│   ├── code.py                 # BT 보상 모델·DPO 손실/그래디언트·tabular bandit·MarkovLM·지표
+│   ├── experiment.py           # BT vs DPO 스케일링·bandit β 스윕·MarkovLM DPO vs SFT·기울기 가중치 실험
+│   ├── plot_results.py         # 그림 생성(matplotlib, 선택)
+│   ├── test_day19.py           # 보상 모델·DPO 손실/그래디언트·bandit·MarkovLM·저장 JSON/그림 검증 (day19 합계 130개)
+│   ├── NOTES.md                # 수식 정리와 실험 해석
+│   ├── results/day19_results.json
+│   └── figures/
+│       ├── day19_bt_rm_vs_dpo.png
+│       └── day19_dpo_frontier_sequences.png
+└── day20/
+    ├── ppo.py                  # PPO-Clip surrogate/그래디언트·k3 KL·Adam·tabular bandit·GAE(λ)·유한 지평 MDP·해석적 편향 재귀·PPO+KL 학습
+    ├── experiment.py           # 고정 배치 다중 에폭·GAE 편향–분산·PPO KL 최적점 실험, 결과 JSON 저장
     ├── plot_results.py         # 그림 생성(matplotlib, 선택)
-    ├── test_day19.py           # 보상 모델·DPO 손실/그래디언트·bandit·MarkovLM·저장 JSON/그림 검증 (day19 합계 130개)
+    ├── test_ppo.py             # 수학·클립·그래디언트 유한 차분·bandit·Adam·GAE·MDP·편향 재귀 테스트 (72개)
+    ├── test_experiment.py      # 실험 도우미·축소 실험·저장 JSON·그림 검증 (day20 합계 118개)
     ├── NOTES.md                # 수식 정리와 실험 해석
-    ├── results/day19_results.json
+    ├── results/day20_results.json
     └── figures/
-        ├── day19_bt_rm_vs_dpo.png
-        └── day19_dpo_frontier_sequences.png
+        ├── day20_ppo_clip_trust_region.png
+        └── day20_gae_kl_optimum.png
 ```
 
 각 Day 폴더는 같은 구성(구현 `.py`, 테스트, `NOTES.md`)을 따릅니다.
